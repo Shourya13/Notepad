@@ -25,6 +25,47 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Build with EAS
+
+Cloud builds run on Expo's servers — no local Android Studio or Xcode required. The project is already linked (`eas.projectId` in `app.json`, profiles in `eas.json`).
+
+1. Install the CLI and sign in
+
+   ```bash
+   npm install -g eas-cli
+   eas login
+   ```
+
+2. Build
+
+   ```bash
+   # Android APK for side-loading / testing
+   eas build --platform android --profile preview
+
+   # Android AAB for the Play Store
+   eas build --platform android --profile production
+
+   # iOS (requires an Apple Developer account)
+   eas build --platform ios --profile preview
+
+   # Both platforms in one go
+   eas build --platform all --profile preview
+   ```
+
+3. Track and download
+
+   The terminal prints a build URL, and every build is listed at [expo.dev](https://expo.dev) under your project → **Builds**, where you can download the artifact or scan a QR to install on device.
+
+### Handy EAS commands
+
+```bash
+eas build:list          # recent builds
+eas build:view <id>     # details for one build
+eas update              # OTA JS-only updates (no rebuild)
+eas submit -p android   # upload latest build to Play Store
+eas submit -p ios       # upload to App Store Connect
+```
+
 ## Get a fresh project
 
 When you're ready, run:
