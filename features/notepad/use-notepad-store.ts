@@ -23,6 +23,7 @@ const tryParseStore = (rawValue: string | null): AppStore => {
     return {
       notes: Array.isArray(parsed.notes) ? parsed.notes : [],
       todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+      todoGroups: Array.isArray(parsed.todoGroups) ? parsed.todoGroups : [],
       shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
       links: Array.isArray(parsed.links) ? parsed.links : [],
       recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],

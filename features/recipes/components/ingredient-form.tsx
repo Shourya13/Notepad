@@ -2,7 +2,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useState } from 'react';
 import {
     Animated,
+    BackHandler,
     Easing,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -12,6 +14,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createId } from '@/features/notepad/utils';
 import { UiPalette } from '@/lib/themes';
@@ -25,9 +28,11 @@ type Props = {
   initial?: Ingredient | null;
   onClose: () => void;
   onSubmit: (ingredient: Ingredient) => void;
+  onSwitchToAction?: () => void;
 };
 
-export function IngredientForm({ visible, palette, initial, onClose, onSubmit }: Props) {
+export function IngredientForm({ visible, palette, initial, onClose, onSubmit, onSwitchToAction }: Props) {
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<Unit | undefined>(undefined);
@@ -85,8 +90,33 @@ export function IngredientForm({ visible, palette, initial, onClose, onSubmit }:
       unit,
       prep: prep.trim() || undefined,
     });
+    if (initial) {
+      // Editing: close after save.
+      onClose();
+    } else {
+      // Adding: keep modal open so the user can add another ingredient.
+      setName('');
+      setQuantity('');
+      setUnit(undefined);
+      setPrep('');
+    }
+  };
+
+  const handleClose = () => {
+    Keyboard.dismiss();
     onClose();
   };
+
+  // Hardware back: dismiss keyboard AND close the modal in a single press.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
 
   const translateY = slideAnim.interpolate({
     inputRange: [0, 1],
@@ -94,17 +124,17 @@ export function IngredientForm({ visible, palette, initial, onClose, onSubmit }:
   });
 
   return (
-    <Modal animationType="none" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="none" onRequestClose={handleClose} statusBarTranslucent transparent visible={visible}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
         <Animated.View style={[styles.overlay, { backgroundColor: palette.overlay, opacity: fadeAnim }]}>
-          <Pressable onPress={onClose} style={styles.overlayTap} />
+          <Pressable onPress={handleClose} style={styles.overlayTap} />
           <Animated.View
             style={[
               styles.sheet,
-              { backgroundColor: palette.background, transform: [{ translateY }] },
+              { backgroundColor: palette.background, transform: [{ translateY }], paddingBottom: Math.max(32, insets.bottom + 16) },
             ]}
           >
             <View style={styles.handle} />
@@ -113,7 +143,7 @@ export function IngredientForm({ visible, palette, initial, onClose, onSubmit }:
                 {initial ? 'Edit ingredient' : 'Add ingredient'}
               </Text>
               <Pressable
-                onPress={onClose}
+                onPress={handleClose}
                 style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}
               >
                 <MaterialIcons color={palette.text} name="close" size={18} />
@@ -192,6 +222,26 @@ export function IngredientForm({ visible, palette, initial, onClose, onSubmit }:
             >
               <Text style={styles.submitText}>{initial ? 'Save' : 'Add ingredient'}</Text>
             </Pressable>
+
+            {onSwitchToAction ? (
+              <Pressable
+                accessibilityLabel="Switch to add action"
+                onPress={onSwitchToAction}
+                style={[
+                  styles.submitButton,
+                  {
+                    backgroundColor: palette.panelSoft,
+                    flexDirection: 'row',
+                    gap: 8,
+                  },
+                ]}
+              >
+                <MaterialIcons color={palette.text} name="bolt" size={18} />
+                <Text style={[styles.submitText, { color: palette.text }]}>
+                  Add action instead
+                </Text>
+              </Pressable>
+            ) : null}
           </Animated.View>
         </Animated.View>
       </KeyboardAvoidingView>

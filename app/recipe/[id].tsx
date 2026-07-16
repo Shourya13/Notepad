@@ -27,7 +27,7 @@ import { useRecipes } from '@/features/recipes/use-recipes';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { minimalThemes, resolveThemeMode } from '@/lib/themes';
 
-import { recipeEditorStyles as styles } from './[id].styles';
+import { recipeEditorStyles as styles } from '@/features/recipes/recipe-editor.styles';
 
 export default function RecipeEditorScreen() {
   const router = useRouter();
@@ -395,6 +395,10 @@ export default function RecipeEditorScreen() {
           insertIndex={actionInsertIndex}
           totalSteps={recipe.steps.length}
           onClose={() => setActionPickerOpen(false)}
+          onSwitchToIngredient={() => {
+            setActionPickerOpen(false);
+            openAddIngredient();
+          }}
           onSelect={(action) => {
             if (actionInsertIndex == null) {
               appendAction(action);
@@ -407,11 +411,11 @@ export default function RecipeEditorScreen() {
 
         {drag ? (
           <Animated.View
-            pointerEvents="none"
             style={[
               styles.ghost,
               {
                 backgroundColor: palette.accent,
+                pointerEvents: 'none',
                 transform: [
                   { translateX: Animated.subtract(ghostX, new Animated.Value(40)) },
                   { translateY: Animated.subtract(ghostY, new Animated.Value(40)) },
@@ -465,6 +469,11 @@ export default function RecipeEditorScreen() {
           initial={editingIngredient}
           onClose={closeIngredientForm}
           onSubmit={submitIngredient}
+          onSwitchToAction={() => {
+            closeIngredientForm();
+            setActionInsertIndex(null);
+            setActionPickerOpen(true);
+          }}
         />
 
         <ActionEditSheet

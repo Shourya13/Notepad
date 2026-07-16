@@ -27,89 +27,56 @@ export const BorderRadius = {
 } as const;
 
 // Shadows - neumorphic, soft shadows
+// Uses the modern `boxShadow` prop (supported by RN 0.76+ and RN Web 0.20+).
+// `elevation` is still set on Android for the native shadow renderer.
 export const Shadows = {
   // Subtle shadow for light surfaces
   subtle: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.06,
-      shadowRadius: 3,
-    },
     android: {
+      boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.06)',
       elevation: 1,
     },
     default: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.06,
-      shadowRadius: 3,
+      boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.06)',
     },
   }),
 
   // Standard elevation shadow
   standard: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.10,
-      shadowRadius: 4,
-    },
     android: {
+      boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.10)',
       elevation: 3,
     },
     default: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.10,
-      shadowRadius: 4,
+      boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.10)',
     },
   }),
 
   // Elevated shadow (modals, dropdowns)
   elevated: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
-    },
     android: {
+      boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.15)',
       elevation: 8,
     },
     default: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
+      boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.15)',
     },
   }),
 
   // Interactive hover shadow (buttons, cards on hover)
   interactive: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.12,
-      shadowRadius: 6,
-    },
     android: {
+      boxShadow: '0px 3px 6px rgba(0, 0, 0, 0.12)',
       elevation: 5,
     },
     default: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.12,
-      shadowRadius: 6,
+      boxShadow: '0px 3px 6px rgba(0, 0, 0, 0.12)',
     },
   }),
 
   // Inset shadow (neumorphic pressed state)
   inset: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
+    boxShadow: 'inset 0px 1px 3px rgba(0, 0, 0, 0.08)',
   },
 } as const;
 

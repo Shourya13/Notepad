@@ -21,6 +21,14 @@ interface SwipeableCardProps {
   onLeftSwipe: () => void;   // swipe left → delete
   onRightSwipe?: () => void; // swipe right → mark done
   showDoneAction?: boolean;
+  onLongPress?: () => void;
+  selectionMode?: boolean;
+  selected?: boolean;
+  trailingAction?: {
+    icon: keyof typeof MaterialIcons.glyphMap;
+    accessibilityLabel: string;
+    onPress: () => void;
+  };
 }
 
 const SWIPE_THRESHOLD = 76;
@@ -39,6 +47,10 @@ export function SwipeableCard({
   onLeftSwipe,
   onRightSwipe,
   showDoneAction = false,
+  onLongPress,
+  selectionMode = false,
+  selected = false,
+  trailingAction,
 }: SwipeableCardProps) {
   const translateX = useRef(new Animated.Value(0)).current;
   const thresholdFired = useRef(false);
@@ -170,6 +182,7 @@ export function SwipeableCard({
 
       {/* Card */}
       <PanGestureHandler
+        enabled={!selectionMode}
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
         activeOffsetX={[-8, 8]}
@@ -181,10 +194,20 @@ export function SwipeableCard({
           }}
           style={[
             styles.card,
-            { backgroundColor: palette.panel, transform: [{ translateX }] },
+            {
+              backgroundColor: palette.panel,
+              transform: [{ translateX }],
+              borderWidth: selected ? 2 : 0,
+              borderColor: selected ? palette.accent : 'transparent',
+            },
           ]}
         >
-          <Pressable onPress={handlePress} style={styles.pressable} android_ripple={{ color: palette.border }}>
+          <Pressable
+            onPress={handlePress}
+            onLongPress={onLongPress}
+            delayLongPress={280}
+            style={styles.pressable}
+            android_ripple={{ color: palette.border }}>
             <View style={styles.content}>
               {/* Leading icon bubble */}
               <View style={[styles.iconBubble, { backgroundColor: palette.accentSoft }]}>
@@ -221,10 +244,31 @@ export function SwipeableCard({
                 </Text>
               </View>
 
-              {/* Done checkmark badge */}
-              {isDone && (
+              {/* Selection indicator (overrides done badge in selection mode) */}
+              {selectionMode ? (
+                <MaterialIcons
+                  name={selected ? 'check-circle' : 'radio-button-unchecked'}
+                  size={24}
+                  color={selected ? palette.accent : palette.muted}
+                  style={styles.doneBadge}
+                />
+              ) : trailingAction ? (
+                <Pressable
+                  accessibilityLabel={trailingAction.accessibilityLabel}
+                  hitSlop={8}
+                  onPress={trailingAction.onPress}
+                  style={[styles.trailingButton, { backgroundColor: palette.accentSoft }]}
+                  android_ripple={{ color: palette.border, borderless: true }}
+                >
+                  <MaterialIcons
+                    name={trailingAction.icon}
+                    size={20}
+                    color={palette.accent}
+                  />
+                </Pressable>
+              ) : isDone ? (
                 <MaterialIcons name="check-circle" size={24} color={palette.success} style={styles.doneBadge} />
-              )}
+              ) : null}
             </View>
           </Pressable>
         </Animated.View>
@@ -302,6 +346,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   doneBadge: {
+    flexShrink: 0,
+  },
+  trailingButton: {
+    width: 36,
+    height: 36,
+    borderRadius: BorderRadius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
     flexShrink: 0,
   },
 });

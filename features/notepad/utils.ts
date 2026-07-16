@@ -5,6 +5,7 @@ import { DEFAULT_THEME_PREFERENCES } from '@/lib/themes';
 export const createEmptyStore = (): AppStore => ({
   notes: [],
   todos: [],
+  todoGroups: [],
   shopping: [],
   links: [],
   recipes: [],
@@ -34,4 +35,90 @@ export const toOpenableUrl = (value: string) => {
     return trimmed;
   }
   return `https://${trimmed}`;
+};
+
+// Best-effort mapping from a normal http(s) URL to a native-app deep link for
+// popular services. Returns `null` when we don't have a mapping — callers
+// should fall back to opening the original URL in the default browser.
+export const getAppDeepLink = (url: string): string | null => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  const path = parsed.pathname || "/";
+  const search = parsed.search || "";
+
+  // YouTube / youtu.be
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    const videoId = parsed.searchParams.get("v");
+    if (videoId) return `vnd.youtube:${videoId}`;
+    return `youtube:/${path}${search}`;
+  }
+  if (host === "youtu.be") {
+    const videoId = path.replace(/^\//, "");
+    if (videoId) return `vnd.youtube:${videoId}`;
+  }
+
+  // Twitter / X — universal scheme
+  if (host === "twitter.com" || host === "x.com" || host === "mobile.twitter.com") {
+    const parts = path.split("/").filter(Boolean);
+    if (parts.length >= 3 && parts[1] === "status") {
+      return `twitter://status?id=${parts[2]}`;
+    }
+    if (parts.length >= 1) {
+      return `twitter://user?screen_name=${parts[0]}`;
+    }
+  }
+
+  // Reddit — the app registers the reddit:// scheme mirroring web paths.
+  if (host === "reddit.com" || host === "old.reddit.com" || host === "new.reddit.com") {
+    return `reddit:/${path}${search}`;
+  }
+
+  // Facebook — opens web content inside the FB app's in-app browser.
+  if (host === "facebook.com" || host === "m.facebook.com" || host === "fb.com") {
+    return `fb://facewebmodal/f?href=${encodeURIComponent(url)}`;
+  }
+
+  // Instagram
+  if (host === "instagram.com") {
+    const parts = path.split("/").filter(Boolean);
+    if ((parts[0] === "p" || parts[0] === "reel") && parts[1]) {
+      return `instagram://media?shortcode=${parts[1]}`;
+    }
+    if (parts[0]) {
+      return `instagram://user?username=${parts[0]}`;
+    }
+  }
+
+  // LinkedIn
+  if (host === "linkedin.com") {
+    return `linkedin:/${path}`;
+  }
+
+  // Spotify
+  if (host === "open.spotify.com" || host === "spotify.com") {
+    const stripped = path.replace(/^\//, "").replace(/\//g, ":");
+    if (stripped) return `spotify:${stripped}`;
+  }
+
+  // WhatsApp
+  if (host === "wa.me") {
+    const phone = path.replace(/^\//, "");
+    if (phone) return `whatsapp://send?phone=${phone}${search}`;
+  }
+  if (host === "api.whatsapp.com" || host === "chat.whatsapp.com") {
+    return `whatsapp://${path.replace(/^\//, "")}${search}`;
+  }
+
+  // Telegram
+  if (host === "t.me" || host === "telegram.me") {
+    return `tg:/${path}${search}`;
+  }
+
+  return null;
 };

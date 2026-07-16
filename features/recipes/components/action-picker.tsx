@@ -3,13 +3,16 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 import {
     Animated,
+    BackHandler,
     Easing,
+    Keyboard,
     Modal,
     Pressable,
     ScrollView,
     Text,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UiPalette } from '@/lib/themes';
 import { ACTION_CONFIG } from '../action-config';
@@ -60,6 +63,7 @@ type Props = {
   totalSteps: number;
   onClose: () => void;
   onSelect: (action: ActionKind) => void;
+  onSwitchToIngredient?: () => void;
 };
 
 export function ActionPicker({
@@ -69,7 +73,9 @@ export function ActionPicker({
   totalSteps,
   onClose,
   onSelect,
+  onSwitchToIngredient,
 }: Props) {
+  const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(60)).current;
 
@@ -100,6 +106,21 @@ export function ActionPicker({
     }
   }, [visible, fade, slide]);
 
+  const handleClose = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
+
   const positionLabel = (() => {
     if (insertIndex == null) return 'Append to end';
     if (insertIndex <= 0) return 'Insert at start';
@@ -116,18 +137,23 @@ export function ActionPicker({
   return (
     <Modal
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
+      statusBarTranslucent
       transparent
       visible={visible}
     >
       <Animated.View
         style={[styles.overlay, { backgroundColor: palette.overlay, opacity: fade }]}
       >
-        <Pressable onPress={onClose} style={styles.overlayTap} />
+        <Pressable onPress={handleClose} style={styles.overlayTap} />
         <Animated.View
           style={[
             styles.sheet,
-            { backgroundColor: palette.background, transform: [{ translateY: slide }] },
+            {
+              backgroundColor: palette.background,
+              transform: [{ translateY: slide }],
+              paddingBottom: Math.max(24, insets.bottom + 16),
+            },
           ]}
         >
           <View style={styles.handle} />
@@ -139,7 +165,7 @@ export function ActionPicker({
               <Text style={[styles.title, { color: palette.text }]}>Add action</Text>
             </View>
             <Pressable
-              onPress={onClose}
+              onPress={handleClose}
               style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}
             >
               <MaterialIcons color={palette.text} name="close" size={18} />
@@ -213,6 +239,28 @@ export function ActionPicker({
               );
             })}
           </ScrollView>
+
+          {onSwitchToIngredient ? (
+            <Pressable
+              accessibilityLabel="Switch to add ingredient"
+              onPress={onSwitchToIngredient}
+              style={{
+                marginTop: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                paddingVertical: 14,
+                borderRadius: 14,
+                backgroundColor: palette.panelSoft,
+              }}
+            >
+              <MaterialIcons color={palette.text} name="label" size={18} />
+              <Text style={{ color: palette.text, fontWeight: '600' }}>
+                Add ingredient instead
+              </Text>
+            </Pressable>
+          ) : null}
         </Animated.View>
       </Animated.View>
     </Modal>

@@ -9,7 +9,21 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": [
+          "fb",
+          "twitter",
+          "reddit",
+          "instagram",
+          "linkedin",
+          "spotify",
+          "whatsapp",
+          "youtube",
+          "vnd.youtube",
+          "tg"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {

@@ -2,6 +2,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useMemo, useRef } from 'react';
 import {
     Animated,
+    BackHandler,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -12,6 +14,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SectionKey } from '../types';
 
@@ -90,6 +93,27 @@ export function AddItemModal({
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(60)).current;
+  const insets = useSafeAreaInsets();
+
+  const noteTitleRef = useRef<TextInput>(null);
+  const todoTitleRef = useRef<TextInput>(null);
+  const shoppingLabelRef = useRef<TextInput>(null);
+  const linkUrlRef = useRef<TextInput>(null);
+
+  const handleClose = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
 
   useEffect(() => {
     if (visible) {
@@ -111,25 +135,44 @@ export function AddItemModal({
     }
   }, [visible, fadeAnim, slideAnim]);
 
+  useEffect(() => {
+    if (!visible) return;
+    // Delay focus until after the modal is mounted and its entrance animation
+    // has begun. This is required on Android for the soft keyboard to open
+    // reliably; iOS also benefits from the small delay inside <Modal />.
+    const targetRef =
+      activeSection === 'notes'
+        ? noteTitleRef
+        : activeSection === 'todos'
+          ? todoTitleRef
+          : activeSection === 'shopping'
+            ? shoppingLabelRef
+            : linkUrlRef;
+    const timer = setTimeout(() => {
+      targetRef.current?.focus();
+    }, Platform.OS === 'android' ? 250 : 150);
+    return () => clearTimeout(timer);
+  }, [visible, activeSection]);
+
   return (
-    <Modal animationType="none" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="none" onRequestClose={handleClose} statusBarTranslucent transparent visible={visible}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <Animated.View style={[styles.overlay, { backgroundColor: palette.overlay, opacity: fadeAnim }]}>
-          <Pressable onPress={onClose} style={styles.overlayTap} />
+          <Pressable onPress={handleClose} style={styles.overlayTap} />
           <Animated.View
             style={[
               styles.sheet,
               { backgroundColor: palette.panel },
-              { transform: [{ translateY: slideAnim }] },
+              { transform: [{ translateY: slideAnim }], paddingBottom: Math.max(24, insets.bottom + 16) },
             ]}
           >
             <View style={styles.handle} />
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: palette.text }]}>{modalTitle}</Text>
-              <Pressable onPress={onClose} style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}>
+              <Pressable onPress={handleClose} style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}>
                 <MaterialIcons color={palette.text} name="close" size={18} />
               </Pressable>
             </View>
@@ -137,6 +180,7 @@ export function AddItemModal({
             {activeSection === 'notes' ? (
               <>
                 <TextInput
+                  ref={noteTitleRef}
                   blurOnSubmit={false}
                   onChangeText={setNoteTitle}
                   onSubmitEditing={onSubmitNote}
@@ -172,6 +216,7 @@ export function AddItemModal({
             {activeSection === 'todos' ? (
               <>
                 <TextInput
+                  ref={todoTitleRef}
                   onChangeText={setTodoTitle}
                   onSubmitEditing={onSubmitTodo}
                   placeholder="Task"
@@ -193,6 +238,7 @@ export function AddItemModal({
             {activeSection === 'shopping' ? (
               <>
                 <TextInput
+                  ref={shoppingLabelRef}
                   blurOnSubmit={false}
                   onChangeText={setShoppingLabel}
                   onSubmitEditing={onSubmitShopping}
@@ -221,6 +267,7 @@ export function AddItemModal({
             {activeSection === 'links' ? (
               <>
                 <TextInput
+                  ref={linkUrlRef}
                   autoCapitalize="none"
                   autoCorrect={false}
                   blurOnSubmit={false}

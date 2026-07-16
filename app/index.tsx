@@ -1,24 +1,29 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     Animated,
     Easing,
-    KeyboardAvoidingView,
-    Platform,
     Pressable,
     StyleSheet,
     Text,
     TextInput,
     View,
 } from "react-native";
+import { PanGestureHandler, State } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Fonts } from "@/constants/theme";
 import { AppFooter, FooterKey } from "@/features/navigation/app-footer";
 import { AddItemModal } from "@/features/notepad/components/add-item-modal";
 import { EntityList } from "@/features/notepad/components/entity-list";
+import {
+    TodoGroupActionsModal,
+    TodoGroupNameModal,
+} from "@/features/notepad/components/todo-group-modals";
+import { indexStyles as styles } from "@/features/notepad/notepad-screen.styles";
 import { SectionKey, sectionMeta } from "@/features/notepad/types";
 import { useNotepadEntities } from "@/features/notepad/use-notepad-entities";
 import { useNotepadStore } from "@/features/notepad/use-notepad-store";
@@ -26,7 +31,6 @@ import { RecipeList } from "@/features/recipes/components/recipe-list";
 import { useRecipes } from "@/features/recipes/use-recipes";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { minimalThemes, resolveThemeMode } from "@/lib/themes";
-import { indexStyles as styles } from "./index.styles";
 
 export default function NotepadApp() {
   const systemColorScheme = useColorScheme();
@@ -36,6 +40,19 @@ export default function NotepadApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const menuProgress = useRef(new Animated.Value(0)).current;
+
+  // Todo grouping — selection + modal state.
+  const [selectedTodoIds, setSelectedTodoIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [groupNameModal, setGroupNameModal] = useState<
+    | { visible: false }
+    | { visible: true; mode: "create" }
+    | { visible: true; mode: "rename"; groupId: string; initialValue: string }
+  >({ visible: false });
+  const [groupActionsId, setGroupActionsId] = useState<string | null>(null);
+
+  const todoSelectionMode = selectedTodoIds.size > 0;
 
   const { store, setStore, isHydrated, storageError } = useNotepadStore();
   const entities = useNotepadEntities(store, setStore);
@@ -92,6 +109,108 @@ export default function NotepadApp() {
   const onFooterPress = (key: FooterKey) => {
     setActiveSection(key);
   };
+
+  // Order used by the bottom nav and by the swipe navigation gesture below.
+  const SECTION_ORDER: SectionKey[] = [
+    "notes",
+    "todos",
+    "shopping",
+    "links",
+    "recipes",
+  ];
+
+  const goToAdjacentSection = useCallback(
+    (direction: "next" | "prev") => {
+      const currentIndex = SECTION_ORDER.indexOf(activeSection);
+      if (currentIndex === -1) return;
+      const nextIndex =
+        direction === "next" ? currentIndex + 1 : currentIndex - 1;
+      if (nextIndex < 0 || nextIndex >= SECTION_ORDER.length) return;
+      Haptics.selectionAsync().catch(() => {});
+      setActiveSection(SECTION_ORDER[nextIndex]);
+    },
+    [activeSection],
+  );
+
+  // Horizontal swipe on the content area navigates between sections. The
+  // activation offset is intentionally larger than the SwipeableCard's inner
+  // swipe threshold so card-swipe-to-delete keeps winning when the gesture
+  // starts on top of a card. A vertical fail-offset also lets the ScrollView
+  // scroll normally.
+  const SWIPE_NAV_DISTANCE = 60;
+  const SWIPE_NAV_VELOCITY = 500;
+  const onSectionSwipeStateChange = useCallback(
+    (event: { nativeEvent: { state: number; translationX: number; velocityX: number } }) => {
+      const { state, translationX, velocityX } = event.nativeEvent;
+      if (state !== State.END) return;
+      // Skip while the user is mid-selection so tasks aren't lost accidentally.
+      if (todoSelectionMode) return;
+      const crossedDistance = Math.abs(translationX) > SWIPE_NAV_DISTANCE;
+      const crossedVelocity = Math.abs(velocityX) > SWIPE_NAV_VELOCITY;
+      if (!crossedDistance && !crossedVelocity) return;
+      if (translationX < 0) {
+        goToAdjacentSection("next");
+      } else if (translationX > 0) {
+        goToAdjacentSection("prev");
+      }
+    },
+    [goToAdjacentSection, todoSelectionMode],
+  );
+
+  // Exit todo selection mode whenever the user navigates away from todos.
+  useEffect(() => {
+    if (activeSection !== "todos" && selectedTodoIds.size > 0) {
+      setSelectedTodoIds(new Set());
+    }
+  }, [activeSection, selectedTodoIds.size]);
+
+  const enterTodoSelection = useCallback((id: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setSelectedTodoIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleTodoSelection = useCallback((id: string) => {
+    setSelectedTodoIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const exitTodoSelection = useCallback(() => {
+    setSelectedTodoIds(new Set());
+  }, []);
+
+  const openCreateGroupModal = () => {
+    if (selectedTodoIds.size === 0) return;
+    setGroupNameModal({ visible: true, mode: "create" });
+  };
+
+  const submitGroupNameModal = (title: string) => {
+    if (!groupNameModal.visible) return;
+    if (groupNameModal.mode === "create") {
+      const ids = Array.from(selectedTodoIds);
+      entities.createTodoGroup(title, ids);
+      exitTodoSelection();
+    } else {
+      entities.renameTodoGroup(groupNameModal.groupId, title);
+    }
+    setGroupNameModal({ visible: false });
+  };
+
+  const activeGroup =
+    groupActionsId
+      ? entities.todoGroups.find((g) => g.id === groupActionsId) ?? null
+      : null;
 
   const openComposer = () => {
     if (activeSection === "recipes") {
@@ -156,13 +275,7 @@ export default function NotepadApp() {
       edges={["top", "bottom"]}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.select({
-          ios: "padding",
-          default: "height",
-        })}
-      >
+      <View style={styles.flex}>
         <View style={styles.headerRow}>
           <Pressable
             accessibilityLabel="Open functionality menu"
@@ -207,6 +320,70 @@ export default function NotepadApp() {
         ) : null}
 
         {activeSection !== "recipes" ? (
+          activeSection === "todos" && todoSelectionMode ? (
+            <View
+              style={[
+                styles.searchWrap,
+                {
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accent,
+                  borderWidth: 1,
+                },
+              ]}
+            >
+              <MaterialIcons
+                color={palette.accent}
+                name="check-circle"
+                size={18}
+              />
+              <Text
+                style={[
+                  styles.searchInput,
+                  { color: palette.text, fontWeight: "600" },
+                ]}
+              >
+                {selectedTodoIds.size} selected
+              </Text>
+              <Pressable
+                accessibilityLabel="Group selected tasks"
+                onPress={openCreateGroupModal}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 10,
+                  backgroundColor: palette.accent,
+                }}
+              >
+                <MaterialIcons name="create-new-folder" size={16} color="#fff" />
+                <Text
+                  style={{
+                    color: "#fff",
+                    fontFamily: Fonts.rounded,
+                    fontWeight: "600",
+                    fontSize: 13,
+                  }}
+                >
+                  Group
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Cancel selection"
+                onPress={exitTodoSelection}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <MaterialIcons name="close" size={18} color={palette.text} />
+              </Pressable>
+            </View>
+          ) : (
           <View
             style={[
               styles.searchWrap,
@@ -253,54 +430,71 @@ export default function NotepadApp() {
             />
           ) : null}
           </View>
+          )
         ) : null}
 
-        {activeSection === "recipes" ? (
-          <RecipeList
-            recipes={recipesApi.recipes}
-            isHydrated={isHydrated}
-            palette={palette}
-            onOpen={(recipe) =>
-              router.push({ pathname: "/recipe/[id]", params: { id: recipe.id } })
-            }
-            onDelete={recipesApi.deleteRecipe}
-          />
-        ) : (
-          <EntityList
-          activeSection={activeSection}
-          isHydrated={isHydrated}
-          palette={palette}
-          notes={entities.notes}
-          todos={entities.todos}
-          links={entities.links}
-          shoppingItems={entities.shoppingItems}
-          deferredNoteSearch={entities.deferredNoteSearch}
-          deferredTodoSearch={entities.deferredTodoSearch}
-          deferredLinkSearch={entities.deferredLinkSearch}
-          deferredShoppingSearch={entities.deferredShoppingSearch}
-          onEditNote={(item) => {
-            entities.editNote(item);
-            setItemModalOpen(true);
-          }}
-          onDeleteNote={entities.deleteNote}
-          onEditTodo={(item) => {
-            entities.editTodo(item);
-            setItemModalOpen(true);
-          }}
-          onDeleteTodo={entities.deleteTodo}
-          onToggleTodo={entities.toggleTodo}
-          onEditShopping={(item) => {
-            entities.editShopping(item);
-            setItemModalOpen(true);
-          }}
-          onDeleteShopping={entities.deleteShopping}
-          onEditLink={(item) => {
-            entities.editLink(item);
-            setItemModalOpen(true);
-          }}
-          onDeleteLink={entities.deleteLink}
-        />
-        )}
+        <PanGestureHandler
+          activeOffsetX={[-30, 30]}
+          failOffsetY={[-15, 15]}
+          onHandlerStateChange={onSectionSwipeStateChange}
+        >
+          <View style={styles.flex}>
+            {activeSection === "recipes" ? (
+              <RecipeList
+                recipes={recipesApi.recipes}
+                isHydrated={isHydrated}
+                palette={palette}
+                onOpen={(recipe) =>
+                  router.push({ pathname: "/recipe/[id]", params: { id: recipe.id } })
+                }
+                onDelete={recipesApi.deleteRecipe}
+              />
+            ) : (
+              <EntityList
+                activeSection={activeSection}
+                isHydrated={isHydrated}
+                palette={palette}
+                notes={entities.notes}
+                todos={entities.todos}
+                todoGroups={entities.todoGroups}
+                todosByGroup={entities.todosByGroup}
+                ungroupedTodos={entities.ungroupedTodos}
+                links={entities.links}
+                shoppingItems={entities.shoppingItems}
+                deferredNoteSearch={entities.deferredNoteSearch}
+                deferredTodoSearch={entities.deferredTodoSearch}
+                deferredLinkSearch={entities.deferredLinkSearch}
+                deferredShoppingSearch={entities.deferredShoppingSearch}
+                todoSelectionMode={todoSelectionMode}
+                selectedTodoIds={selectedTodoIds}
+                onEditNote={(item) => {
+                  entities.editNote(item);
+                  setItemModalOpen(true);
+                }}
+                onDeleteNote={entities.deleteNote}
+                onEditTodo={(item) => {
+                  entities.editTodo(item);
+                  setItemModalOpen(true);
+                }}
+                onDeleteTodo={entities.deleteTodo}
+                onToggleTodo={entities.toggleTodo}
+                onEnterTodoSelection={enterTodoSelection}
+                onToggleTodoSelection={toggleTodoSelection}
+                onEditShopping={(item) => {
+                  entities.editShopping(item);
+                  setItemModalOpen(true);
+                }}
+                onDeleteShopping={entities.deleteShopping}
+                onEditLink={(item) => {
+                  entities.editLink(item);
+                  setItemModalOpen(true);
+                }}
+                onDeleteLink={entities.deleteLink}
+                onOpenGroupActions={setGroupActionsId}
+              />
+            )}
+          </View>
+        </PanGestureHandler>
 
         <Pressable
           onPress={openComposer}
@@ -344,9 +538,56 @@ export default function NotepadApp() {
           onSubmitLink={submitFromModal}
         />
 
+        <TodoGroupNameModal
+          visible={groupNameModal.visible}
+          palette={palette}
+          mode={groupNameModal.visible ? groupNameModal.mode : "create"}
+          initialValue={
+            groupNameModal.visible && groupNameModal.mode === "rename"
+              ? groupNameModal.initialValue
+              : ""
+          }
+          selectionCount={
+            groupNameModal.visible && groupNameModal.mode === "create"
+              ? selectedTodoIds.size
+              : undefined
+          }
+          onSubmit={submitGroupNameModal}
+          onClose={() => setGroupNameModal({ visible: false })}
+        />
+
+        <TodoGroupActionsModal
+          visible={activeGroup !== null}
+          palette={palette}
+          groupTitle={activeGroup?.title ?? ""}
+          onRename={() => {
+            if (!activeGroup) return;
+            setGroupNameModal({
+              visible: true,
+              mode: "rename",
+              groupId: activeGroup.id,
+              initialValue: activeGroup.title,
+            });
+            setGroupActionsId(null);
+          }}
+          onUngroup={() => {
+            if (!activeGroup) return;
+            entities.deleteTodoGroup(activeGroup.id, { deleteTodos: false });
+            setGroupActionsId(null);
+          }}
+          onDeleteWithTodos={() => {
+            if (!activeGroup) return;
+            entities.deleteTodoGroup(activeGroup.id, { deleteTodos: true });
+            setGroupActionsId(null);
+          }}
+          onClose={() => setGroupActionsId(null)}
+        />
+
         <View
-          pointerEvents={menuOpen ? "auto" : "none"}
-          style={StyleSheet.absoluteFill}
+          style={[
+            StyleSheet.absoluteFill,
+            { pointerEvents: menuOpen ? "auto" : "none" },
+          ]}
         >
           <Animated.View
             style={[
@@ -361,10 +602,7 @@ export default function NotepadApp() {
               styles.drawer,
               {
                 backgroundColor: palette.panel,
-                shadowColor: '#000',
-                shadowOffset: { width: 4, height: 0 },
-                shadowOpacity: 0.14,
-                shadowRadius: 16,
+                boxShadow: '4px 0px 16px rgba(0, 0, 0, 0.14)',
                 elevation: 10,
                 transform: [{ translateX: menuTranslateX }],
               },
@@ -447,7 +685,7 @@ export default function NotepadApp() {
             </View>
           </Animated.View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

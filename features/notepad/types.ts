@@ -19,6 +19,14 @@ export type TodoItem = {
   done: boolean;
   createdAt: string;
   updatedAt: string;
+  groupId?: string;
+};
+
+export type TodoGroup = {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type ShoppingItem = {
@@ -45,6 +53,7 @@ export type ThemePreferences = {
 export type AppStore = {
   notes: NoteItem[];
   todos: TodoItem[];
+  todoGroups: TodoGroup[];
   shopping: ShoppingItem[];
   links: LinkItem[];
   recipes: Recipe[];

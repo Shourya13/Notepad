@@ -2,7 +2,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useState } from 'react';
 import {
     Animated,
+    BackHandler,
     Easing,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -11,6 +13,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UiPalette } from '@/lib/themes';
 import { ACTION_CONFIG } from '../action-config';
@@ -28,6 +31,7 @@ type Props = {
 };
 
 export function ActionEditSheet({ visible, palette, step, onClose, onSave, onDelete }: Props) {
+  const insets = useSafeAreaInsets();
   const [duration, setDuration] = useState('');
   const [temp, setTemp] = useState('');
   const [note, setNote] = useState('');
@@ -83,6 +87,21 @@ export function ActionEditSheet({ visible, palette, step, onClose, onSave, onDel
     onClose();
   };
 
+  const handleClose = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
+
   const translateY = slideAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [400, 0],
@@ -91,17 +110,17 @@ export function ActionEditSheet({ visible, palette, step, onClose, onSave, onDel
   const meta = step ? ACTION_CONFIG[step.action] : null;
 
   return (
-    <Modal animationType="none" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="none" onRequestClose={handleClose} statusBarTranslucent transparent visible={visible}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
         <Animated.View style={[styles.overlay, { backgroundColor: palette.overlay, opacity: fadeAnim }]}>
-          <Pressable onPress={onClose} style={styles.overlayTap} />
+          <Pressable onPress={handleClose} style={styles.overlayTap} />
           <Animated.View
             style={[
               styles.sheet,
-              { backgroundColor: palette.background, transform: [{ translateY }] },
+              { backgroundColor: palette.background, transform: [{ translateY }], paddingBottom: Math.max(32, insets.bottom + 16) },
             ]}
           >
             <View style={styles.handle} />
@@ -115,7 +134,7 @@ export function ActionEditSheet({ visible, palette, step, onClose, onSave, onDel
                 </Text>
               </View>
               <Pressable
-                onPress={onClose}
+                onPress={handleClose}
                 style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}
               >
                 <MaterialIcons color={palette.text} name="close" size={18} />

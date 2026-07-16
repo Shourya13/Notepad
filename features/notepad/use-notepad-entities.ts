@@ -6,7 +6,7 @@ import {
     useState,
 } from "react";
 
-import { AppStore, LinkItem, NoteItem, ShoppingItem, TodoItem } from "./types";
+import { AppStore, LinkItem, NoteItem, ShoppingItem, TodoGroup, TodoItem } from "./types";
 import { createId, nowIso, reorderWithUpdate, toOpenableUrl } from "./utils";
 
 export function useNotepadEntities(
@@ -75,6 +75,40 @@ export function useNotepadEntities(
           return right.updatedAt.localeCompare(left.updatedAt);
         }),
     [deferredTodoSearch, store.todos],
+  );
+
+  const todoGroups = useMemo(
+    () =>
+      [...store.todoGroups].sort((left, right) =>
+        left.createdAt.localeCompare(right.createdAt),
+      ),
+    [store.todoGroups],
+  );
+
+  const todoGroupIdSet = useMemo(
+    () => new Set(store.todoGroups.map((group) => group.id)),
+    [store.todoGroups],
+  );
+
+  const todosByGroup = useMemo(() => {
+    const map: Record<string, TodoItem[]> = {};
+    for (const group of todoGroups) {
+      map[group.id] = [];
+    }
+    for (const item of todos) {
+      if (item.groupId && map[item.groupId]) {
+        map[item.groupId].push(item);
+      }
+    }
+    return map;
+  }, [todos, todoGroups]);
+
+  const ungroupedTodos = useMemo(
+    () =>
+      todos.filter(
+        (item) => !item.groupId || !todoGroupIdSet.has(item.groupId),
+      ),
+    [todos, todoGroupIdSet],
   );
 
   const shoppingItems = useMemo(
@@ -257,6 +291,76 @@ export function useNotepadEntities(
     });
   };
 
+  const createTodoGroup = (title: string, todoIds: string[]) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle || todoIds.length === 0) {
+      return null;
+    }
+    const timestamp = nowIso();
+    const newGroup: TodoGroup = {
+      id: createId(),
+      title: cleanTitle,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    const idSet = new Set(todoIds);
+    setStore((currentStore) => ({
+      ...currentStore,
+      todoGroups: [...currentStore.todoGroups, newGroup],
+      todos: currentStore.todos.map((item) =>
+        idSet.has(item.id)
+          ? { ...item, groupId: newGroup.id, updatedAt: timestamp }
+          : item,
+      ),
+    }));
+    return newGroup.id;
+  };
+
+  const renameTodoGroup = (id: string, title: string) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      return false;
+    }
+    const timestamp = nowIso();
+    setStore((currentStore) => ({
+      ...currentStore,
+      todoGroups: currentStore.todoGroups.map((group) =>
+        group.id === id
+          ? { ...group, title: cleanTitle, updatedAt: timestamp }
+          : group,
+      ),
+    }));
+    return true;
+  };
+
+  const deleteTodoGroup = (
+    id: string,
+    options: { deleteTodos: boolean } = { deleteTodos: false },
+  ) => {
+    setStore((currentStore) => ({
+      ...currentStore,
+      todoGroups: currentStore.todoGroups.filter((group) => group.id !== id),
+      todos: options.deleteTodos
+        ? currentStore.todos.filter((item) => item.groupId !== id)
+        : currentStore.todos.map((item) =>
+            item.groupId === id
+              ? { ...item, groupId: undefined, updatedAt: nowIso() }
+              : item,
+          ),
+    }));
+  };
+
+  const removeTodoFromGroup = (todoId: string) => {
+    setStore((currentStore) => ({
+      ...currentStore,
+      todos: currentStore.todos.map((item) =>
+        item.id === todoId
+          ? { ...item, groupId: undefined, updatedAt: nowIso() }
+          : item,
+      ),
+    }));
+  };
+
   const handleLinkSubmit = () => {
     const url = toOpenableUrl(linkUrlInput);
     const description = linkDescriptionInput.trim();
@@ -417,6 +521,9 @@ export function useNotepadEntities(
     deferredLinkSearch,
     notes,
     todos,
+    todoGroups,
+    todosByGroup,
+    ungroupedTodos,
     links,
     shoppingItems,
     setNoteTitle,
@@ -439,6 +546,10 @@ export function useNotepadEntities(
     cancelTodoEdit,
     deleteTodo,
     toggleTodo,
+    createTodoGroup,
+    renameTodoGroup,
+    deleteTodoGroup,
+    removeTodoFromGroup,
     handleShoppingSubmit,
     editShopping,
     cancelShoppingEdit,

@@ -50,10 +50,7 @@ export const addItemModalStyles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
+    boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.08)',
     elevation: 1,
   },
   input: {
@@ -63,10 +60,7 @@ export const addItemModalStyles = StyleSheet.create({
     fontSize: FontSizes.base,
     lineHeight: 22,
     fontFamily: Fonts.sans,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.07,
-    shadowRadius: 3,
+    boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.07)',
     elevation: 1,
   },
   textArea: {

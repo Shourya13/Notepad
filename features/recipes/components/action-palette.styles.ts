@@ -8,10 +8,7 @@ export const actionPaletteStyles = StyleSheet.create({
     paddingBottom: 14,
     paddingHorizontal: 18,
     gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.10,
-    shadowRadius: 8,
+    boxShadow: '0px -3px 8px rgba(0, 0, 0, 0.10)',
     elevation: 8,
   },
   title: {
@@ -32,10 +29,7 @@ export const actionPaletteStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
+    boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.06)',
     elevation: 1,
   },
   chipLabel: {
