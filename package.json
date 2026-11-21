@@ -62,23 +62,8 @@
     "postcss": "^8.5.33",
     "image-size": "^2.1.0",
     "decode-uri-component": "^0.5.1",
-    "@expo/cli": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.9"
-    },
-    "@expo/config": {
-      "glob": "^14.0.6"
-    },
-    "@expo/config-plugins": {
-      "glob": "^14.0.6"
-    },
-    "@expo/fingerprint": {
-      "glob": "^14.0.6",
-      "minimatch": "^11.0.9"
-    },
-    "@expo/metro-config": {
-      "glob": "^14.0.6"
-    },
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "glob@>=10": "^14.0.6",
+    "minimatch@>=9": "^11.0.9"
   }
 }
