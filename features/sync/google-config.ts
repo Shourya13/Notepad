@@ -38,5 +38,8 @@ export const getGoogleAuthConfig = (): GoogleAuthConfig => {
   return { available: false, reason: 'Google Drive sync is not set up for iOS yet.' };
 };
 
+// Browsers lower-case the scheme of the URL Google redirects to, but Android only
+// matches lower-case schemes in the manifest. The package name has a capital "N",
+// so the redirect must use the lower-case form (also registered in app.json).
 export const getNativeRedirectUri = () =>
-  `${Constants.expoConfig?.android?.package ?? ''}:/oauthredirect`;
+  `${(Constants.expoConfig?.android?.package ?? '').toLowerCase()}:/oauthredirect`;

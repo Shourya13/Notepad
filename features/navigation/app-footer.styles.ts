@@ -1,32 +1,31 @@
 import { StyleSheet } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
-import { BorderRadius, Shadows, Spacing } from '@/lib/design-tokens';
 
+// Material navigation bar: tonal surface, a pill-shaped indicator behind the active icon.
 export const appFooterStyles = StyleSheet.create({
   footer: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm + 2,
-    paddingBottom: Spacing.sm + 2,
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    ...Shadows.elevated,
+    paddingTop: 12,
+    paddingBottom: 12,
+    boxShadow: '0px -2px 8px rgba(0, 0, 0, 0.08)',
+    elevation: 8,
   },
   item: {
     flex: 1,
     alignItems: 'center',
+    gap: 4,
+  },
+  indicator: {
+    width: 64,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.md,
   },
   label: {
-    fontSize: 10,
-    lineHeight: 13,
-    fontFamily: Fonts.sans,
-    fontWeight: '500',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: Fonts.rounded,
   },
 });

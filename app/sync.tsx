@@ -9,7 +9,7 @@ import { useDriveSync } from '@/features/sync/drive-sync-provider';
 import { useAppTheme } from '@/hooks/use-app-theme';
 
 const formatSyncedAt = (timestamp: number | null) =>
-  timestamp ? new Date(timestamp).toLocaleString() : 'Not synced yet';
+  timestamp ? new Date(timestamp).toLocaleString() : 'not yet';
 
 export default function SyncSettingsScreen() {
   const router = useRouter();
@@ -18,6 +18,7 @@ export default function SyncSettingsScreen() {
     status,
     email,
     lastSyncedAt,
+    hasPendingChanges,
     error,
     isAvailable,
     unavailableReason,
@@ -28,6 +29,7 @@ export default function SyncSettingsScreen() {
 
   const connected = status !== 'signed-out';
   const syncing = status === 'syncing';
+  const offline = status === 'offline';
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]} edges={['top']}>
@@ -41,11 +43,11 @@ export default function SyncSettingsScreen() {
           <MaterialIcons name="arrow-back" size={18} color={palette.text} />
         </Pressable>
         <View style={styles.headerTextWrap}>
-          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.rounded }]}>
-            Backup & Sync
+          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.display }]}>
+            Backup
           </Text>
           <Text style={[styles.headerSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-            Google Drive · private app folder
+            Saved to a private folder in your Google Drive
           </Text>
         </View>
       </View>
@@ -54,26 +56,34 @@ export default function SyncSettingsScreen() {
         <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.panel }]}>
           <View style={styles.statusRow}>
             <MaterialIcons
-              name={connected ? 'cloud-done' : 'cloud-off'}
+              name={connected && !offline ? 'cloud-done' : 'cloud-off'}
               size={22}
-              color={connected ? palette.success : palette.muted}
+              color={connected && !offline ? palette.success : palette.muted}
             />
             <View style={styles.statusTextWrap}>
               <Text style={[styles.statusTitle, { color: palette.text, fontFamily: Fonts.rounded }]}>
-                {connected ? 'Connected to Google Drive' : 'Not connected'}
+                {offline
+                  ? 'Offline'
+                  : connected
+                    ? 'Connected to Google Drive'
+                    : 'Not connected'}
               </Text>
               <Text style={[styles.statusSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-                {connected
-                  ? (email ?? 'Signed in')
-                  : 'Sign in to back up and sync your data across devices.'}
+                {offline
+                  ? `${email ?? 'Signed in'} · changes are saved on this device and will sync automatically when you're back online`
+                  : connected
+                    ? (email ?? 'Signed in')
+                    : 'Sign in once and everything syncs automatically across your devices.'}
               </Text>
             </View>
             {syncing ? <ActivityIndicator color={palette.accent} /> : null}
           </View>
 
           {connected ? (
-            <Text style={[styles.metaText, { color: palette.muted, fontFamily: Fonts.mono }]}>
-              LAST SYNC · {syncing ? 'Syncing…' : formatSyncedAt(lastSyncedAt)}
+            <Text style={[styles.metaText, { color: palette.muted, fontFamily: Fonts.sans }]}>
+              {syncing
+                ? 'Syncing…'
+                : `${hasPendingChanges ? 'Changes waiting to sync. ' : ''}Last synced: ${formatSyncedAt(lastSyncedAt)}`}
             </Text>
           ) : null}
 
@@ -150,9 +160,11 @@ export default function SyncSettingsScreen() {
         </View>
 
         <Text style={[styles.footnote, { color: palette.muted, fontFamily: Fonts.sans }]}>
-          Your notes, todos, shopping lists, links and recipes are stored as a single file in this
-          app&apos;s hidden Drive folder. The app can&apos;t see any other file in your Drive. Theme
-          settings stay on each device. Signing out keeps your local data.
+          Sync is automatic: right after you sign in, a few seconds after every change, when you open
+          the app, and as soon as you&apos;re back online. Without a connection everything is kept on
+          this device. Your notes, todos, shopping lists, links and recipes are stored as one file in
+          this app&apos;s hidden Drive folder; the app can&apos;t see any other file in your Drive.
+          Theme settings stay on each device. Signing out keeps your local data.
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -178,7 +190,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTextWrap: { flex: 1 },
-  headerTitle: { fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4 },
+  headerTitle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
   headerSubtext: { fontSize: 12, lineHeight: 17, marginTop: 1 },
   scrollContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 40, gap: 14 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 14 },
@@ -186,7 +198,7 @@ const styles = StyleSheet.create({
   statusTextWrap: { flex: 1, gap: 2 },
   statusTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   statusSubtext: { fontSize: 13, lineHeight: 18 },
-  metaText: { fontSize: 11, lineHeight: 16, letterSpacing: 0.5 },
+  metaText: { fontSize: 13, lineHeight: 18 },
   errorBox: { borderWidth: 1, borderRadius: 12, padding: 12 },
   errorText: { fontSize: 13, lineHeight: 18 },
   setupTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
@@ -196,9 +208,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     paddingVertical: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 22,
   },
   buttonText: { fontSize: 14, fontWeight: '600' },
   footnote: { fontSize: 12, lineHeight: 18, paddingHorizontal: 4 },

@@ -26,7 +26,8 @@ import { addItemModalStyles as styles } from './add-item-modal.styles';
 type Props = {
   visible: boolean;
   activeSection: SectionKey;
-  palette: UiPalette;
+  // `onAccent` is the readable text colour on top of `accent` (set by the section palette).
+  palette: UiPalette & { onAccent?: string };
   noteTitle: string;
   noteBody: string;
   editingNoteId: string | null;
@@ -38,6 +39,8 @@ type Props = {
   linkUrlInput: string;
   linkDescriptionInput: string;
   linkEditingId: string | null;
+  // True while the Add Link sheet was opened from another app's Share menu.
+  sharedLink?: boolean;
   setNoteTitle: (value: string) => void;
   setNoteBody: (value: string) => void;
   setTodoTitle: (value: string) => void;
@@ -67,6 +70,7 @@ export function AddItemModal({
   linkUrlInput,
   linkDescriptionInput,
   linkEditingId,
+  sharedLink = false,
   setNoteTitle,
   setNoteBody,
   setTodoTitle,
@@ -81,15 +85,18 @@ export function AddItemModal({
   onSubmitLink,
 }: Props) {
   const modalTitle =
-    activeSection === 'notes' ? (editingNoteId ? 'Edit Note' : 'Add Note') : activeSection === 'todos'
-      ? (editingTodoId ? 'Edit Task' : 'Add Task')
+    activeSection === 'notes' ? (editingNoteId ? 'Edit note' : 'New note') : activeSection === 'todos'
+      ? (editingTodoId ? 'Edit task' : 'New task')
       : activeSection === 'shopping'
         ? editingShoppingId
-          ? 'Edit Item'
-          : 'Add Item'
+          ? 'Edit item'
+          : 'Add item'
         : linkEditingId
-          ? 'Edit Link'
-          : 'Add Link';
+          ? 'Edit link'
+          : 'Save link';
+
+  const onAccent = palette.onAccent ?? '#fff';
+  const fieldStyle = [styles.input, { color: palette.text, backgroundColor: palette.background }];
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(60)).current;
@@ -98,6 +105,7 @@ export function AddItemModal({
   const noteTitleRef = useRef<TextInput>(null);
   const todoTitleRef = useRef<TextInput>(null);
   const shoppingLabelRef = useRef<TextInput>(null);
+  const linkDescriptionRef = useRef<TextInput>(null);
   const linkUrlRef = useRef<TextInput>(null);
 
   const handleClose = () => {
@@ -147,7 +155,7 @@ export function AddItemModal({
           ? todoTitleRef
           : activeSection === 'shopping'
             ? shoppingLabelRef
-            : linkUrlRef;
+            : linkDescriptionRef;
     const timer = setTimeout(() => {
       targetRef.current?.focus();
     }, Platform.OS === 'android' ? 250 : 150);
@@ -172,7 +180,11 @@ export function AddItemModal({
             <View style={styles.handle} />
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: palette.text }]}>{modalTitle}</Text>
-              <Pressable onPress={handleClose} style={[styles.closeButton, { backgroundColor: palette.panelSoft }]}>
+              <Pressable
+                accessibilityLabel="Close"
+                hitSlop={8}
+                onPress={handleClose}
+                style={styles.closeButton}>
                 <MaterialIcons color={palette.text} name="close" size={18} />
               </Pressable>
             </View>
@@ -187,7 +199,7 @@ export function AddItemModal({
                   placeholder="Note title"
                   placeholderTextColor={palette.muted}
                   returnKeyType="next"
-                  style={[styles.input, { color: palette.text, backgroundColor: palette.panelSoft }]}
+                  style={fieldStyle}
                   value={noteTitle}
                 />
                 <TextInput
@@ -195,20 +207,17 @@ export function AddItemModal({
                   onChangeText={setNoteBody}
                   placeholder="Write..."
                   placeholderTextColor={palette.muted}
-                  style={[
-                    styles.input,
-                    styles.textArea,
-                    { color: palette.text, backgroundColor: palette.panelSoft },
-                  ]}
+                  style={[fieldStyle, styles.textArea]}
                   textAlignVertical="top"
                   value={noteBody}
                 />
                 <Pressable
+                  accessibilityLabel={editingNoteId ? 'Save changes' : 'Add note'}
                   onPress={() => {
                     onSubmitNote();
                   }}
                   style={[styles.submitButton, { backgroundColor: palette.accent }]}>
-                  <Text style={styles.submitText}>{editingNoteId ? 'Save' : 'Add'}</Text>
+                  <MaterialIcons color={onAccent} name="check" size={30} />
                 </Pressable>
               </>
             ) : null}
@@ -219,18 +228,19 @@ export function AddItemModal({
                   ref={todoTitleRef}
                   onChangeText={setTodoTitle}
                   onSubmitEditing={onSubmitTodo}
-                  placeholder="Task"
+                  placeholder="What needs doing?"
                   placeholderTextColor={palette.muted}
                   returnKeyType="done"
-                  style={[styles.input, { color: palette.text, backgroundColor: palette.panelSoft }]}
+                  style={fieldStyle}
                   value={todoTitle}
                 />
                 <Pressable
+                  accessibilityLabel={editingTodoId ? 'Save changes' : 'Add task'}
                   onPress={() => {
                     onSubmitTodo();
                   }}
                   style={[styles.submitButton, { backgroundColor: palette.accent }]}>
-                  <Text style={styles.submitText}>{editingTodoId ? 'Save' : 'Add'}</Text>
+                  <MaterialIcons color={onAccent} name="check" size={30} />
                 </Pressable>
               </>
             ) : null}
@@ -242,10 +252,10 @@ export function AddItemModal({
                   blurOnSubmit={false}
                   onChangeText={setShoppingLabel}
                   onSubmitEditing={onSubmitShopping}
-                  placeholder="Shopping item"
+                  placeholder="What do you need?"
                   placeholderTextColor={palette.muted}
                   returnKeyType="next"
-                  style={[styles.input, { color: palette.text, backgroundColor: palette.panelSoft }]}
+                  style={fieldStyle}
                   value={shoppingLabel}
                 />
                 <ShoppingQuantityField
@@ -255,50 +265,57 @@ export function AddItemModal({
                   onSubmit={onSubmitShopping}
                 />
                 <Pressable
+                  accessibilityLabel={editingShoppingId ? 'Save changes' : 'Add item'}
                   onPress={() => {
                     onSubmitShopping();
                   }}
                   style={[styles.submitButton, { backgroundColor: palette.accent }]}>
-                  <Text style={styles.submitText}>{editingShoppingId ? 'Save' : 'Add'}</Text>
+                  <MaterialIcons color={onAccent} name="check" size={30} />
                 </Pressable>
               </>
             ) : null}
 
             {activeSection === 'links' ? (
               <>
+                {sharedLink ? (
+                  <View style={[styles.banner, { backgroundColor: palette.accentSoft }]}>
+                    <MaterialIcons color={palette.accent} name="ios-share" size={18} />
+                    <Text style={[styles.bannerText, { color: palette.text }]}>
+                      Link received. Add a short description, then save it.
+                    </Text>
+                  </View>
+                ) : null}
+                <TextInput
+                  ref={linkDescriptionRef}
+                  blurOnSubmit={false}
+                  onChangeText={setLinkDescriptionInput}
+                  onSubmitEditing={() => linkUrlRef.current?.focus()}
+                  placeholder="Description, e.g. Pasta recipe from Sam"
+                  placeholderTextColor={palette.muted}
+                  returnKeyType="next"
+                  style={fieldStyle}
+                  value={linkDescriptionInput}
+                />
                 <TextInput
                   ref={linkUrlRef}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  blurOnSubmit={false}
                   keyboardType="url"
                   onChangeText={setLinkUrlInput}
                   onSubmitEditing={onSubmitLink}
                   placeholder="https://example.com"
                   placeholderTextColor={palette.muted}
-                  returnKeyType="next"
-                  style={[styles.input, { color: palette.text, backgroundColor: palette.panelSoft }]}
+                  returnKeyType="done"
+                  style={fieldStyle}
                   value={linkUrlInput}
                 />
-                <TextInput
-                  multiline
-                  onChangeText={setLinkDescriptionInput}
-                  placeholder="Short description..."
-                  placeholderTextColor={palette.muted}
-                  style={[
-                    styles.input,
-                    styles.textArea,
-                    { color: palette.text, backgroundColor: palette.panelSoft },
-                  ]}
-                  textAlignVertical="top"
-                  value={linkDescriptionInput}
-                />
                 <Pressable
+                  accessibilityLabel={linkEditingId ? 'Save changes' : 'Save link'}
                   onPress={() => {
                     onSubmitLink();
                   }}
                   style={[styles.submitButton, { backgroundColor: palette.accent }]}>
-                  <Text style={styles.submitText}>{linkEditingId ? 'Save' : 'Add'}</Text>
+                  <MaterialIcons color={onAccent} name="check" size={30} />
                 </Pressable>
               </>
             ) : null}
@@ -318,7 +335,7 @@ export function AddItemModal({
 const PRESET_UNITS = ['', 'pcs', 'g', 'kg', 'ml', 'l', 'pack', 'dozen'] as const;
 
 type ShoppingQuantityFieldProps = {
-  palette: UiPalette;
+  palette: UiPalette & { onAccent?: string };
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
@@ -367,7 +384,7 @@ function ShoppingQuantityField({
           placeholder="e.g. 1 dozen, 2 bunches"
           placeholderTextColor={palette.muted}
           returnKeyType="done"
-          style={[styles.input, modalQtyStyles.customInput, { color: palette.text, backgroundColor: palette.panelSoft }]}
+          style={[styles.input, modalQtyStyles.customInput, { color: palette.text, backgroundColor: palette.background }]}
           value={value}
         />
         <Pressable
@@ -392,7 +409,7 @@ function ShoppingQuantityField({
         placeholder="Qty"
         placeholderTextColor={palette.muted}
         returnKeyType="done"
-        style={[styles.input, modalQtyStyles.qtyInput, { color: palette.text, backgroundColor: palette.panelSoft }]}
+        style={[styles.input, modalQtyStyles.qtyInput, { color: palette.text, backgroundColor: palette.background }]}
         value={parsed.num}
       />
       <ScrollView
@@ -419,7 +436,7 @@ function ShoppingQuantityField({
               <Text
                 style={[
                   modalQtyStyles.unitChipText,
-                  { color: active ? '#fff' : palette.text },
+                  { color: active ? (palette.onAccent ?? '#fff') : palette.text },
                 ]}
               >
                 {label}

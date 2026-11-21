@@ -61,6 +61,29 @@ export const formatTime = (isoDate: string) => {
   return date.toLocaleString();
 };
 
+// Short, human date for list rows: "3:42 PM" today, "12 Mar" this year, else "12 Mar 2025".
+export const formatShortDate = (isoDate: string) => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  return date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+};
+
+// "https://www.example.com/a/b/" -> "example.com/a/b"
+export const formatLinkLabel = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+
+export const getLinkHost = (url: string) => formatLinkLabel(url).split(/[/?#]/)[0];
+
 export const toOpenableUrl = (value: string) => {
   const trimmed = value.trim();
   if (!trimmed) {

@@ -1,8 +1,15 @@
 import 'react-native-gesture-handler';
 
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ShareIntentProvider } from 'expo-share-intent';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
@@ -12,10 +19,10 @@ import { DriveSyncProvider } from '@/features/sync/drive-sync-provider';
 
 function RootNavigator() {
   const [fontsLoaded] = useFonts({
-    Inter_400Regular: require('../assets/fonts/Inter_400Regular.ttf'),
-    Inter_500Medium: require('../assets/fonts/Inter_500Medium.ttf'),
-    Inter_600SemiBold: require('../assets/fonts/Inter_600SemiBold.ttf'),
-    Inter_700Bold: require('../assets/fonts/Inter_700Bold.ttf'),
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
     JetBrainsMono_400Regular: require('../assets/fonts/JetBrainsMono_400Regular.ttf'),
     JetBrainsMono_700Bold: require('../assets/fonts/JetBrainsMono_700Bold.ttf'),
   });
@@ -46,10 +53,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <NotepadStoreProvider>
-      <DriveSyncProvider>
-        <RootNavigator />
-      </DriveSyncProvider>
-    </NotepadStoreProvider>
+    <ShareIntentProvider>
+      <NotepadStoreProvider>
+        <DriveSyncProvider>
+          <RootNavigator />
+        </DriveSyncProvider>
+      </NotepadStoreProvider>
+    </ShareIntentProvider>
   );
 }

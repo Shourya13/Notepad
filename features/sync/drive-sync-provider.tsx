@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import * as Network from 'expo-network';
 import { AppState } from 'react-native';
 
 import {
@@ -31,13 +32,21 @@ import { AppStore } from '@/features/notepad/types';
 import { normalizeStore } from '@/features/notepad/utils';
 
 const CHANGE_SYNC_DEBOUNCE_MS = 2500;
+const PULL_INTERVAL_MS = 90_000;
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 180_000];
 
-export type SyncStatus = 'signed-out' | 'idle' | 'syncing' | 'error';
+// fetch() rejects with a TypeError when the network is down or unreachable.
+const isNetworkError = (error: unknown) =>
+  error instanceof TypeError ||
+  (error instanceof Error && /network|failed to fetch|timed out/i.test(error.message));
+
+export type SyncStatus = 'signed-out' | 'idle' | 'syncing' | 'offline' | 'error';
 
 type DriveSyncValue = {
   status: SyncStatus;
   email: string | null;
   lastSyncedAt: number | null;
+  hasPendingChanges: boolean;
   error: string | null;
   isAvailable: boolean;
   unavailableReason: string | null;
@@ -59,7 +68,13 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
+  const [waitingForRetry, setWaitingForRetry] = useState(false);
+  const [hasPendingChanges, setHasPendingChanges] = useState(false);
 
+  const onlineRef = useRef(true);
+  const retryAttemptRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const storeRef = useRef<AppStore>(store);
   const signedInRef = useRef(false);
   const hydratedRef = useRef(false);
@@ -92,6 +107,10 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
 
   const runSync = useCallback(async () => {
     if (!signedInRef.current || !hydratedRef.current) {
+      return;
+    }
+    // Offline: keep everything local; the network listener re-runs the sync.
+    if (!onlineRef.current) {
       return;
     }
     if (inFlightRef.current) {
@@ -130,13 +149,28 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
       }
 
       lastSignatureRef.current = mergedSignature;
+      retryAttemptRef.current = 0;
+      setWaitingForRetry(false);
+      setHasPendingChanges(syncSignature(storeRef.current) !== mergedSignature);
       setLastSyncedAt(Date.now());
     } catch (caught) {
       if (caught instanceof SessionExpiredError) {
         setSignedIn(false);
         setEmail(null);
+        setError(errorMessage(caught));
+      } else if (isNetworkError(caught)) {
+        // Not a real failure: data stays local and is retried automatically.
+        const delay =
+          RETRY_DELAYS_MS[Math.min(retryAttemptRef.current, RETRY_DELAYS_MS.length - 1)];
+        retryAttemptRef.current += 1;
+        setWaitingForRetry(true);
+        if (retryTimerRef.current) {
+          clearTimeout(retryTimerRef.current);
+        }
+        retryTimerRef.current = setTimeout(() => void runSyncRef.current(), delay);
+      } else {
+        setError(errorMessage(caught));
       }
-      setError(errorMessage(caught));
     } finally {
       inFlightRef.current = false;
       setSyncing(false);
@@ -151,6 +185,51 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
     runSyncRef.current = runSync;
   }, [runSync]);
 
+  // Track connectivity. Going back online triggers a sync right away.
+  useEffect(() => {
+    let cancelled = false;
+    const apply = (state: Network.NetworkState) => {
+      const nowOnline = state.isConnected !== false && state.isInternetReachable !== false;
+      const wasOnline = onlineRef.current;
+      onlineRef.current = nowOnline;
+      setOnline(nowOnline);
+      if (nowOnline && !wasOnline) {
+        retryAttemptRef.current = 0;
+        void runSyncRef.current();
+      }
+    };
+
+    void Network.getNetworkStateAsync()
+      .then((state) => {
+        if (!cancelled) {
+          apply(state);
+        }
+      })
+      .catch(() => {});
+    const subscription = Network.addNetworkStateListener(apply);
+
+    return () => {
+      cancelled = true;
+      subscription.remove();
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Periodically pull changes made on other devices while signed in.
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        void runSyncRef.current();
+      }
+    }, PULL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [signedIn]);
+
   // Initial sync after sign-in / app start.
   useEffect(() => {
     if (signedIn && isHydrated) {
@@ -163,7 +242,9 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
     if (!signedIn || !isHydrated) {
       return;
     }
-    if (syncSignature(store) === lastSignatureRef.current) {
+    const changed = syncSignature(store) !== lastSignatureRef.current;
+    setHasPendingChanges(changed);
+    if (!changed) {
       return;
     }
     const timer = setTimeout(() => void runSync(), CHANGE_SYNC_DEBOUNCE_MS);
@@ -198,6 +279,12 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await signOutOfGoogle();
     lastSignatureRef.current = null;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+    }
+    retryAttemptRef.current = 0;
+    setWaitingForRetry(false);
+    setHasPendingChanges(false);
     setSignedIn(false);
     setEmail(null);
     setLastSyncedAt(null);
@@ -208,17 +295,20 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
 
   const status: SyncStatus = !signedIn
     ? 'signed-out'
-    : syncing
-      ? 'syncing'
-      : error
-        ? 'error'
-        : 'idle';
+    : !online || waitingForRetry
+      ? 'offline'
+      : syncing
+        ? 'syncing'
+        : error
+          ? 'error'
+          : 'idle';
 
   const value = useMemo<DriveSyncValue>(
     () => ({
       status,
       email,
       lastSyncedAt,
+      hasPendingChanges,
       error,
       isAvailable: authConfig.available,
       unavailableReason: authConfig.available ? null : authConfig.reason,
@@ -226,7 +316,7 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
       signOut,
       syncNow,
     }),
-    [status, email, lastSyncedAt, error, authConfig, signIn, signOut, syncNow],
+    [status, email, lastSyncedAt, hasPendingChanges, error, authConfig, signIn, signOut, syncNow],
   );
 
   return <DriveSyncContext.Provider value={value}>{children}</DriveSyncContext.Provider>;

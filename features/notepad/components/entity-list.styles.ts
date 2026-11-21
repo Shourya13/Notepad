@@ -10,11 +10,10 @@ export const entityListStyles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.sm,
-    paddingBottom: 116,
-    gap: Spacing.sm + 2,
+    paddingBottom: 130,
+    gap: Spacing.md - 2,
   },
   emptyState: {
-    borderRadius: BorderRadius.lg,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xl,
     alignItems: 'center',
@@ -28,15 +27,16 @@ export const entityListStyles = StyleSheet.create({
     opacity: 0.7,
   },
   groupBlock: {
-    gap: Spacing.sm,
+    gap: Spacing.md - 2,
   },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: BorderRadius.md,
+    borderRadius: BorderRadius.lg,
     paddingLeft: Spacing.sm,
     paddingRight: Spacing.xs,
     paddingVertical: Spacing.sm,
+    marginTop: Spacing.xs,
     gap: Spacing.xs,
   },
   groupHeaderMain: {
@@ -48,27 +48,25 @@ export const entityListStyles = StyleSheet.create({
   },
   groupTitleBlock: {
     flex: 1,
-    gap: 2,
+    gap: 1,
   },
   groupTitle: {
-    fontSize: FontSizes.base,
-    lineHeight: 20,
-    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 22,
   },
   groupMeta: {
-    fontSize: 11,
-    lineHeight: 14,
-    opacity: 0.75,
+    fontSize: 12,
+    lineHeight: 16,
   },
   groupMenuButton: {
-    width: 36,
-    height: 36,
-    borderRadius: BorderRadius.full,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   groupItems: {
-    gap: Spacing.sm + 2,
-    paddingLeft: Spacing.sm,
+    gap: Spacing.md - 2,
+    paddingLeft: Spacing.md,
   },
 });

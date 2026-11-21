@@ -1,8 +1,9 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { EmptyState } from '@/features/notepad/components/empty-state';
 import { entityListStyles as styles } from '@/features/notepad/components/entity-list.styles';
 import { SwipeableCard } from '@/features/notepad/components/swipeable-card';
-import { formatTime } from '@/features/notepad/utils';
+import { formatShortDate } from '@/features/notepad/utils';
 import { UiPalette } from '@/lib/themes';
 import { Recipe } from '../types';
 
@@ -25,7 +26,7 @@ const buildSubtitle = (recipe: Recipe) => {
   if (ingredientCount) parts.push(`${ingredientCount} ingredient${ingredientCount === 1 ? '' : 's'}`);
   if (actionCount) parts.push(`${actionCount} step${actionCount === 1 ? '' : 's'}`);
   if (totalMin) parts.push(`${totalMin} min`);
-  return parts.length ? parts.join(' · ') : 'Empty recipe';
+  return parts.length ? parts.join(', ') : 'No ingredients or steps yet';
 };
 
 export function RecipeList({ recipes, isHydrated, palette, onOpen, onDelete }: Props) {
@@ -36,20 +37,15 @@ export function RecipeList({ recipes, isHydrated, palette, onOpen, onDelete }: P
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {!isHydrated && (
-          <View style={[styles.emptyState, { backgroundColor: palette.panel }]}>
-            <Text style={[styles.emptyText, { color: palette.muted }]}>
-              Loading saved data...
-            </Text>
-          </View>
-        )}
+        {!isHydrated && <EmptyState icon="hourglass-empty" title="Loading..." palette={palette} />}
 
         {isHydrated && recipes.length === 0 && (
-          <View style={[styles.emptyState, { backgroundColor: palette.panel }]}>
-            <Text style={[styles.emptyText, { color: palette.muted }]}>
-              No recipes yet. Tap + to start cooking.
-            </Text>
-          </View>
+          <EmptyState
+            icon="restaurant-menu"
+            title="No recipes yet"
+            hint="Tap the + button to write down a dish."
+            palette={palette}
+          />
         )}
 
         {isHydrated &&
@@ -57,11 +53,10 @@ export function RecipeList({ recipes, isHydrated, palette, onOpen, onDelete }: P
             <SwipeableCard
               key={recipe.id}
               id={recipe.id}
-              icon="restaurant-menu"
-              iconColor={palette.accent}
-              title={recipe.title || 'Untitled Recipe'}
+              serifTitle
+              title={recipe.title || 'Untitled recipe'}
               subtitle={buildSubtitle(recipe)}
-              timestamp={formatTime(recipe.updatedAt)}
+              timestamp={formatShortDate(recipe.updatedAt)}
               palette={palette}
               onPress={() => onOpen(recipe)}
               onLeftSwipe={() => onDelete(recipe.id)}

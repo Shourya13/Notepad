@@ -11,11 +11,18 @@ import {
     TodoGroup,
     TodoItem,
 } from "../types";
-import { formatTime, getAppDeepLink, toOpenableUrl } from "../utils";
+import {
+    formatLinkLabel,
+    formatShortDate,
+    getAppDeepLink,
+    getLinkHost,
+    toOpenableUrl,
+} from "../utils";
 
 import { Fonts } from "@/constants/theme";
 import { UiPalette } from "@/lib/themes";
 import { entityListStyles as styles } from "./entity-list.styles";
+import { EmptyState } from "./empty-state";
 import { SwipeableCard } from "./swipeable-card";
 
 type Props = {
@@ -99,11 +106,9 @@ export function EntityList({
     <SwipeableCard
       key={item.id}
       id={item.id}
-      icon={item.done ? "task-alt" : "radio-button-unchecked"}
-      iconColor={item.done ? palette.success : palette.accent}
-      title={item.title || "Untitled Task"}
-      subtitle={item.done ? "Completed" : "Pending"}
-      timestamp={formatTime(item.updatedAt)}
+      onCheckPress={() => onToggleTodo(item.id)}
+      title={item.title || "Untitled task"}
+      timestamp={formatShortDate(item.updatedAt)}
       palette={palette}
       isDone={item.done}
       onPress={() =>
@@ -155,44 +160,33 @@ export function EntityList({
       >
         {/* Loading State */}
         {!isHydrated && (
-          <View
-            style={[
-              styles.emptyState,
-              { backgroundColor: palette.panel },
-            ]}
-          >
-            <Text style={[styles.emptyText, { color: palette.muted }]}>
-              Loading saved data...
-            </Text>
-          </View>
+          <EmptyState icon="hourglass-empty" title="Loading..." palette={palette} />
         )}
 
         {/* NOTES SECTION */}
         {isHydrated && activeSection === "notes" && (
           <>
             {notes.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyState,
-                  { backgroundColor: palette.panel },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: palette.muted }]}>
-                  {deferredNoteSearch
-                    ? "No notes match this search."
-                    : "No notes yet. Tap + to add your first note."}
-                </Text>
-              </View>
+              <EmptyState
+                icon={deferredNoteSearch ? "search-off" : "sticky-note-2"}
+                title={deferredNoteSearch ? "No matching notes" : "No notes yet"}
+                hint={
+                  deferredNoteSearch
+                    ? "Try a different word."
+                    : "Tap the + button to write your first note."
+                }
+                palette={palette}
+              />
             ) : (
               notes.map((item) => (
                 <SwipeableCard
                   key={item.id}
                   id={item.id}
-                  icon="sticky-note-2"
-                  iconColor={palette.accent}
-                  title={item.title || "Untitled Note"}
-                  subtitle={item.body?.slice(0, 50) || "No content"}
-                  timestamp={formatTime(item.updatedAt)}
+                  serifTitle
+                  title={item.title || "Untitled note"}
+                  subtitle={item.body?.trim().slice(0, 160) || "No text yet"}
+                  subtitleLines={2}
+                  timestamp={formatShortDate(item.updatedAt)}
                   palette={palette}
                   onPress={() => onEditNote(item)}
                   onLeftSwipe={() => onDeleteNote(item.id)}
@@ -207,18 +201,16 @@ export function EntityList({
         {isHydrated && activeSection === "todos" && (
           <>
             {todos.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyState,
-                  { backgroundColor: palette.panel },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: palette.muted }]}>
-                  {deferredTodoSearch
-                    ? "No tasks match this search."
-                    : "No tasks yet. Tap + to add your first task."}
-                </Text>
-              </View>
+              <EmptyState
+                icon={deferredTodoSearch ? "search-off" : "checklist"}
+                title={deferredTodoSearch ? "No matching tasks" : "Nothing to do"}
+                hint={
+                  deferredTodoSearch
+                    ? "Try a different word."
+                    : "Tap the + button to add what you need to do."
+                }
+                palette={palette}
+              />
             ) : (
               <>
                 {todoGroups.map((group) => {
@@ -235,7 +227,7 @@ export function EntityList({
                       <View
                         style={[
                           styles.groupHeader,
-                          { backgroundColor: palette.panelSoft },
+                          { backgroundColor: palette.accentSoft },
                         ]}
                       >
                         <Pressable
@@ -271,8 +263,8 @@ export function EntityList({
                               ]}
                             >
                               {groupTodos.length === 0
-                                ? "Empty group"
-                                : `${openCount} open · ${doneCount} done`}
+                                ? "No tasks in this group"
+                                : `${openCount} to do, ${doneCount} done`}
                             </Text>
                           </View>
                         </Pressable>
@@ -307,32 +299,24 @@ export function EntityList({
         {isHydrated && activeSection === "shopping" && (
           <>
             {shoppingItems.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyState,
-                  { backgroundColor: palette.panel },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: palette.muted }]}>
-                  {deferredShoppingSearch
-                    ? "No shopping items match this search."
-                    : "No shopping items yet. Tap + to add your first item."}
-                </Text>
-              </View>
+              <EmptyState
+                icon={deferredShoppingSearch ? "search-off" : "shopping-cart"}
+                title={deferredShoppingSearch ? "No matching items" : "List is empty"}
+                hint={
+                  deferredShoppingSearch
+                    ? "Try a different word."
+                    : "Tap the + button to start your shopping list."
+                }
+                palette={palette}
+              />
             ) : (
               shoppingItems.map((item) => (
                 <SwipeableCard
                   key={item.id}
                   id={item.id}
-                  icon="shopping-cart"
-                  iconColor={palette.accent}
-                  title={
-                    item.quantity
-                      ? `${item.label || "Untitled Item"}  ·  ${item.quantity}`
-                      : item.label || "Untitled Item"
-                  }
-                  subtitle="Shopping item"
-                  timestamp={formatTime(item.updatedAt)}
+                  title={item.label || "Untitled item"}
+                  meta={item.quantity || undefined}
+                  timestamp={formatShortDate(item.updatedAt)}
                   palette={palette}
                   onPress={() => onEditShopping(item)}
                   onLeftSwipe={() => onDeleteShopping(item.id)}
@@ -347,18 +331,16 @@ export function EntityList({
         {isHydrated && activeSection === "links" && (
           <>
             {links.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyState,
-                  { backgroundColor: palette.panel },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: palette.muted }]}>
-                  {deferredLinkSearch
-                    ? "No links match this search."
-                    : "No links yet. Tap + to add your first link."}
-                </Text>
-              </View>
+              <EmptyState
+                icon={deferredLinkSearch ? "search-off" : "link"}
+                title={deferredLinkSearch ? "No matching links" : "No links saved"}
+                hint={
+                  deferredLinkSearch
+                    ? "Try a different word."
+                    : "Tap the + button, or share a link from any app and choose Notepad."
+                }
+                palette={palette}
+              />
             ) : (
               links.map((item) => {
                 const description = item.description?.trim();
@@ -367,24 +349,19 @@ export function EntityList({
                   <SwipeableCard
                     key={item.id}
                     id={item.id}
-                    icon="link"
-                    iconColor={palette.accent}
-                    title={description || url || "Untitled link"}
-                    subtitle={url || "No URL"}
-                    timestamp={formatTime(item.updatedAt)}
+                    leadingText={url ? getLinkHost(url).charAt(0) || "#" : "#"}
+                    title={description || (url ? formatLinkLabel(url) : "Untitled link")}
+                    subtitle={url ? formatLinkLabel(url) : "No link yet"}
+                    timestamp={formatShortDate(item.updatedAt)}
                     palette={palette}
-                    onPress={() => onEditLink(item)}
+                    onPress={() => (url ? openLink(url) : onEditLink(item))}
                     onLeftSwipe={() => onDeleteLink(item.id)}
                     showDoneAction={false}
-                    trailingAction={
-                      url
-                        ? {
-                            icon: "open-in-new",
-                            accessibilityLabel: "Open link",
-                            onPress: () => openLink(url),
-                          }
-                        : undefined
-                    }
+                    trailingAction={{
+                      icon: "edit",
+                      accessibilityLabel: "Edit link",
+                      onPress: () => onEditLink(item),
+                    }}
                   />
                 );
               })

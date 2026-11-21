@@ -41,11 +41,11 @@ export default function ThemeSettingsScreen() {
           <MaterialIcons name="arrow-back" size={18} color={palette.text} />
         </Pressable>
         <View style={styles.headerTextWrap}>
-          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.rounded }]}>
+          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.display }]}>
             Appearance
           </Text>
           <Text style={[styles.headerSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-            5 curated palettes · Inter typeface
+            Pick the paper and ink. Each section keeps its own pen colour.
           </Text>
         </View>
       </View>
@@ -195,10 +195,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '600',
-    letterSpacing: -0.4,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
   },
   headerSubtext: {
     fontSize: 12,

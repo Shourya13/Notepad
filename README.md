@@ -38,6 +38,17 @@ Scope used: `drive.appdata` only. The app gets a private, hidden folder and cann
 file in the account. Local data is the source of truth and works offline; sync merges per item
 using `updatedAt`, and deletions propagate via tombstones. Theme preferences stay per device.
 
+Sync is automatic once signed in: on sign-in, a few seconds after each change, on app start/foreground,
+every ~90 s while the app is open, and immediately when the network returns. Offline edits stay on the
+device and are merged when the connection is back (failed attempts retry with backoff).
+
+## Share links into Notepad (Android)
+
+`expo-share-intent` registers Notepad as a target for shared text. Share a link from any app, pick
+Notepad, and the Add Link sheet opens with the URL filled in and the cursor on the description. Any
+extra text shared with the link is pre-filled as the description. This needs a native build (APK /
+dev build); it does nothing in Expo Go or on web. iOS is disabled in the plugin config.
+
 ### One-time setup (Google Cloud Console)
 
 1. Create a project, then **APIs & Services > Library > Google Drive API > Enable**.
@@ -78,8 +89,8 @@ eas build --platform android --profile production   # AAB for the Play Store
 
 ## Dependency overrides
 
-`package.json` pins patched versions of `postcss`, `decode-uri-component`, `glob`, `minimatch` and
-`image-size` via `overrides` so `npm audit` is clean while Expo SDK 54 pins older tooling.
+`package.json` pins patched versions of `postcss`, `decode-uri-component`, `glob`, `minimatch`, `uuid`
+(build-time only, pulled in by `expo-share-intent`) and `image-size` via `overrides` so `npm audit` is clean while Expo SDK 54 pins older tooling.
 
 `image-size` 2.x dropped the file-path call that Metro 0.83 makes, so `patches/metro+0.83.3.patch`
 (applied by the `postinstall` script via patch-package) reads the file into a buffer first. It is

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
+import { BorderRadius, Spacing } from '@/lib/design-tokens';
 
 export const indexStyles = StyleSheet.create({
   safeArea: {
@@ -9,139 +10,63 @@ export const indexStyles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 4,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    boxShadow: '0px 1px 4px rgba(0, 0, 0, 0.10)',
-    elevation: 2,
-  },
-  headerTitleWrap: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontFamily: Fonts.rounded,
-    fontWeight: '600',
-    letterSpacing: -0.5,
-  },
-  headerSubtitle: {
-    marginTop: 1,
-    fontSize: 12,
-    fontFamily: Fonts.sans,
-    letterSpacing: 0.1,
-  },
   warningBox: {
-    marginHorizontal: 18,
-    marginTop: 10,
+    marginHorizontal: Spacing.xl - 2,
+    marginTop: Spacing.sm,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 1,
   },
   warningText: {
     fontSize: 13,
     fontFamily: Fonts.sans,
   },
-  searchWrap: {
-    marginHorizontal: 18,
-    marginTop: 10,
-    marginBottom: 6,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+  selectionBar: {
+    marginHorizontal: Spacing.lg,
+    height: 52,
+    borderRadius: 26,
+    paddingLeft: Spacing.md + 2,
+    paddingRight: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    boxShadow: '0px 1px 4px rgba(0, 0, 0, 0.08)',
-    elevation: 2,
+    gap: Spacing.sm,
   },
-  searchInput: {
+  selectionText: {
     flex: 1,
     fontSize: 14,
-    lineHeight: 20,
-    fontFamily: Fonts.sans,
-    padding: 0,
+    fontFamily: Fonts.rounded,
   },
-  fabButton: {
-    position: 'absolute',
-    bottom: 100,
-    alignSelf: 'center',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0px 6px 16px rgba(0, 0, 0, 0.26)',
-    elevation: 12,
-  },
-  menuOverlay: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  drawer: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: 280,
-    paddingTop: 56,
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  drawerTitle: {
-    fontSize: 11,
-    lineHeight: 16,
-    fontFamily: Fonts.mono,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: 4,
-    opacity: 0.6,
-  },
-  drawerItem: {
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+  selectionGroupButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 4,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.full,
   },
-  drawerItemText: {
-    fontSize: 15,
-    lineHeight: 20,
+  selectionGroupText: {
     fontFamily: Fonts.rounded,
-    fontWeight: '500',
+    fontSize: 13,
   },
-  drawerBlock: {
-    borderTopWidth: 1,
-    marginTop: 8,
-    paddingTop: 12,
-    gap: 8,
+  selectionClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  drawerBlockTitle: {
-    fontSize: 11,
-    lineHeight: 16,
-    fontFamily: Fonts.mono,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    opacity: 0.6,
-  },
-  drawerThemeActionTextWrap: {
-    flex: 1,
-  },
-  drawerThemeActionSubtext: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: Fonts.sans,
+  // Round, icon-only add button (Material floating action button).
+  fabButton: {
+    position: 'absolute',
+    bottom: 96,
+    right: Spacing.xl,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.28)',
+    elevation: 8,
   },
 });

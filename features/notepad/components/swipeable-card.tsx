@@ -5,25 +5,37 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 
 import { Fonts } from '@/constants/theme';
-import { BorderRadius, FontSizes, Shadows, Spacing } from '@/lib/design-tokens';
+import { Spacing } from '@/lib/design-tokens';
+import { SectionPalette } from '@/lib/section-colors';
 import { UiPalette } from '@/lib/themes';
 
+// A ruled row on the page: swipe left to delete, swipe right to mark done.
+// (File and export keep their original names; the look is a list row, not a card.)
 interface SwipeableCardProps {
   id: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-  iconColor: string;
+  icon?: keyof typeof MaterialIcons.glyphMap;
+  iconColor?: string;
+  // Short text shown in a rounded square instead of an icon (e.g. a site's first letter).
+  leadingText?: string;
   title: string;
-  subtitle: string;
-  timestamp: string;
-  palette: UiPalette;
+  subtitle?: string;
+  subtitleLines?: number;
+  // Use the serif display face for the title (notes, recipes).
+  serifTitle?: boolean;
+  timestamp?: string;
+  // Replaces the timestamp on the right (e.g. a shopping quantity).
+  meta?: string;
+  palette: UiPalette | SectionPalette;
   isDone?: boolean;
   onPress: () => void;
-  onLeftSwipe: () => void;   // swipe left → delete
+  onLeftSwipe: () => void; // swipe left → delete
   onRightSwipe?: () => void; // swipe right → mark done
   showDoneAction?: boolean;
   onLongPress?: () => void;
   selectionMode?: boolean;
   selected?: boolean;
+  // When set, the leading mark is a checkbox that calls this on tap.
+  onCheckPress?: () => void;
   trailingAction?: {
     icon: keyof typeof MaterialIcons.glyphMap;
     accessibilityLabel: string;
@@ -32,15 +44,18 @@ interface SwipeableCardProps {
 }
 
 const SWIPE_THRESHOLD = 76;
-const SWIPE_THRESHOLD_RATIO = 0.35; // 35% of card width
+const SWIPE_THRESHOLD_RATIO = 0.35; // 35% of row width
 
 export function SwipeableCard({
-  id,
   icon,
   iconColor,
+  leadingText,
   title,
   subtitle,
+  subtitleLines = 1,
+  serifTitle = false,
   timestamp,
+  meta,
   palette,
   isDone = false,
   onPress,
@@ -50,8 +65,10 @@ export function SwipeableCard({
   onLongPress,
   selectionMode = false,
   selected = false,
+  onCheckPress,
   trailingAction,
 }: SwipeableCardProps) {
+  const onAccent = (palette as SectionPalette).onAccent ?? '#fff';
   const translateX = useRef(new Animated.Value(0)).current;
   const thresholdFired = useRef(false);
   const isSwiping = useRef(false);
@@ -152,7 +169,10 @@ export function SwipeableCard({
     onPress();
   }, [onPress]);
 
+  const rightText = meta ?? timestamp;
+
   return (
+    <View style={[styles.shadow, { backgroundColor: palette.panel }]}>
     <View style={styles.container}>
       {/* Left background — Done/Undo (revealed on right swipe) */}
       {showDoneAction && (
@@ -164,11 +184,7 @@ export function SwipeableCard({
           ]}
         >
           <Animated.View style={{ transform: [{ scale: doneScale }] }}>
-            <MaterialIcons
-              name={isDone ? 'undo' : 'check-circle-outline'}
-              size={32}
-              color="#fff"
-            />
+            <MaterialIcons name={isDone ? 'undo' : 'check'} size={28} color="#fff" />
           </Animated.View>
         </View>
       )}
@@ -176,11 +192,10 @@ export function SwipeableCard({
       {/* Right background — Delete (revealed on left swipe) */}
       <View style={[styles.actionBg, styles.actionBgRight, { backgroundColor: palette.danger }]}>
         <Animated.View style={{ transform: [{ scale: deleteScale }] }}>
-          <MaterialIcons name="delete-sweep" size={32} color="#fff" />
+          <MaterialIcons name="delete-outline" size={28} color="#fff" />
         </Animated.View>
       </View>
 
-      {/* Card */}
       <PanGestureHandler
         enabled={!selectionMode}
         onGestureEvent={onGestureEvent}
@@ -193,12 +208,10 @@ export function SwipeableCard({
             cardWidthRef.current = e.nativeEvent.layout.width;
           }}
           style={[
-            styles.card,
+            styles.row,
             {
-              backgroundColor: palette.panel,
+              backgroundColor: selected ? palette.accentSoft : palette.panel,
               transform: [{ translateX }],
-              borderWidth: selected ? 2 : 0,
-              borderColor: selected ? palette.accent : 'transparent',
             },
           ]}
         >
@@ -209,77 +222,112 @@ export function SwipeableCard({
             style={styles.pressable}
             android_ripple={{ color: palette.border }}>
             <View style={styles.content}>
-              {/* Leading icon bubble */}
-              <View style={[styles.iconBubble, { backgroundColor: palette.accentSoft }]}>
-                <MaterialIcons name={icon} size={20} color={iconColor} />
-              </View>
-
-              {/* Text hierarchy */}
-              <View style={styles.textBlock}>
-                <Text
+              {/* Leading mark: checkbox, monogram or icon. Rows without one get a pen-colour flag. */}
+              {onCheckPress ? (
+                <Pressable
+                  accessibilityLabel={isDone ? 'Mark as not done' : 'Mark as done'}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isDone }}
+                  disabled={selectionMode}
+                  hitSlop={10}
+                  onPress={onCheckPress}
                   style={[
-                    styles.title,
+                    styles.checkbox,
                     {
-                      color: palette.text,
-                      fontFamily: Fonts.rounded,
-                      textDecorationLine: isDone ? 'line-through' : 'none',
-                      opacity: isDone ? 0.5 : 1,
+                      borderColor: isDone ? palette.accent : palette.muted,
+                      backgroundColor: isDone ? palette.accent : 'transparent',
                     },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {title}
-                </Text>
-                <Text
-                  style={[styles.subtitle, { color: palette.muted, fontFamily: Fonts.sans }]}
-                  numberOfLines={1}
-                >
-                  {subtitle}
-                </Text>
-                <Text
-                  style={[styles.timestamp, { color: palette.muted, fontFamily: Fonts.mono }]}
-                  numberOfLines={1}
-                >
-                  {timestamp}
-                </Text>
+                  ]}>
+                  {isDone ? <MaterialIcons name="check" size={16} color={onAccent} /> : null}
+                </Pressable>
+              ) : leadingText ? (
+                <View style={[styles.monogram, { backgroundColor: palette.accentSoft }]}>
+                  <Text style={[styles.monogramText, { color: palette.accent, fontFamily: Fonts.rounded }]}>
+                    {leadingText}
+                  </Text>
+                </View>
+              ) : icon ? (
+                <View style={[styles.monogram, { backgroundColor: palette.accentSoft }]}>
+                  <MaterialIcons name={icon} size={20} color={iconColor ?? palette.accent} />
+                </View>
+              ) : null}
+
+              <View style={styles.textBlock}>
+                <View style={styles.titleRow}>
+                  <Text
+                    style={[
+                      styles.title,
+                      serifTitle ? styles.titleSerif : null,
+                      {
+                        color: palette.text,
+                        fontFamily: serifTitle ? Fonts.display : Fonts.rounded,
+                        textDecorationLine: isDone ? 'line-through' : 'none',
+                        opacity: isDone ? 0.45 : 1,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {title}
+                  </Text>
+                  {rightText ? (
+                    <Text
+                      style={[
+                        styles.meta,
+                        meta
+                          ? { color: palette.text, fontFamily: Fonts.rounded }
+                          : { color: palette.muted, fontFamily: Fonts.sans },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {rightText}
+                    </Text>
+                  ) : null}
+                </View>
+                {subtitle ? (
+                  <Text
+                    style={[styles.subtitle, { color: palette.muted, fontFamily: Fonts.sans }]}
+                    numberOfLines={subtitleLines}
+                  >
+                    {subtitle}
+                  </Text>
+                ) : null}
               </View>
 
-              {/* Selection indicator (overrides done badge in selection mode) */}
               {selectionMode ? (
                 <MaterialIcons
                   name={selected ? 'check-circle' : 'radio-button-unchecked'}
                   size={24}
                   color={selected ? palette.accent : palette.muted}
-                  style={styles.doneBadge}
                 />
               ) : trailingAction ? (
                 <Pressable
                   accessibilityLabel={trailingAction.accessibilityLabel}
                   hitSlop={8}
                   onPress={trailingAction.onPress}
-                  style={[styles.trailingButton, { backgroundColor: palette.accentSoft }]}
+                  style={styles.trailingButton}
                   android_ripple={{ color: palette.border, borderless: true }}
                 >
-                  <MaterialIcons
-                    name={trailingAction.icon}
-                    size={20}
-                    color={palette.accent}
-                  />
+                  <MaterialIcons name={trailingAction.icon} size={20} color={palette.muted} />
                 </Pressable>
-              ) : isDone ? (
-                <MaterialIcons name="check-circle" size={24} color={palette.success} style={styles.doneBadge} />
               ) : null}
             </View>
           </Pressable>
         </Animated.View>
       </PanGestureHandler>
     </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Outer view carries the elevation; the inner one clips the swipe actions to the rounded corners.
+  shadow: {
+    borderRadius: 18,
+    boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.10), 0px 2px 6px rgba(0, 0, 0, 0.08)',
+    elevation: 2,
+  },
   container: {
-    borderRadius: BorderRadius.lg,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   actionBg: {
@@ -291,67 +339,77 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.xl + 4,
   },
-  card: {
-    marginVertical: -1,
-    marginHorizontal: -1,
-    borderRadius: BorderRadius.lg,
-    ...Shadows.subtle,
-  },
   actionBgLeft: {
     left: 0,
     justifyContent: 'flex-start',
-    borderTopLeftRadius: BorderRadius.lg,
-    borderBottomLeftRadius: BorderRadius.lg,
   },
   actionBgRight: {
     right: 0,
     justifyContent: 'flex-end',
-    borderTopRightRadius: BorderRadius.lg,
-    borderBottomRightRadius: BorderRadius.lg,
   },
+  row: {},
   pressable: {
     flex: 1,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.md + 2,
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md + 4,
+    gap: Spacing.md + 2,
   },
-  iconBubble: {
-    width: 42,
-    height: 42,
-    borderRadius: BorderRadius.full,
+  checkbox: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
+  monogram: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  monogramText: {
+    fontSize: 18,
+    lineHeight: 24,
+    textTransform: 'uppercase',
+  },
   textBlock: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.sm,
   },
   title: {
-    fontSize: FontSizes.base,
-    fontWeight: '600',
+    flex: 1,
+    fontSize: 16,
     lineHeight: 22,
   },
-  subtitle: {
-    fontSize: FontSizes.sm,
-    lineHeight: 18,
+  titleSerif: {
+    fontSize: 17,
+    lineHeight: 24,
   },
-  timestamp: {
-    fontSize: 11,
+  meta: {
+    fontSize: 12,
     lineHeight: 16,
-    letterSpacing: 0.2,
-  },
-  doneBadge: {
     flexShrink: 0,
+  },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   trailingButton: {
     width: 36,
     height: 36,
-    borderRadius: BorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
