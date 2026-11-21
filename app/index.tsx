@@ -7,6 +7,7 @@ import {
     Animated,
     Easing,
     Pressable,
+    ScrollView,
     StyleSheet,
     Text,
     TextInput,
@@ -26,14 +27,13 @@ import {
 import { indexStyles as styles } from "@/features/notepad/notepad-screen.styles";
 import { SectionKey, sectionMeta } from "@/features/notepad/types";
 import { useNotepadEntities } from "@/features/notepad/use-notepad-entities";
-import { useNotepadStore } from "@/features/notepad/use-notepad-store";
+import { useNotepadStore } from "@/features/notepad/notepad-store-provider";
+import { useDriveSync } from "@/features/sync/drive-sync-provider";
 import { RecipeList } from "@/features/recipes/components/recipe-list";
 import { useRecipes } from "@/features/recipes/use-recipes";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { minimalThemes, resolveThemeMode } from "@/lib/themes";
+import { useAppTheme } from "@/hooks/use-app-theme";
 
 export default function NotepadApp() {
-  const systemColorScheme = useColorScheme();
   const router = useRouter();
 
   const [activeSection, setActiveSection] = useState<SectionKey>("notes");
@@ -58,14 +58,8 @@ export default function NotepadApp() {
   const entities = useNotepadEntities(store, setStore);
   const recipesApi = useRecipes(store, setStore);
 
-  const preferences = store.preferences;
-  const resolvedThemeMode = resolveThemeMode(
-    preferences.mode,
-    systemColorScheme,
-  );
-  const activeTheme = minimalThemes[preferences.themeId];
-  const palette = activeTheme[resolvedThemeMode];
-  const isDark = resolvedThemeMode === "dark";
+  const { preferences, activeTheme, palette, isDark } = useAppTheme();
+  const driveSync = useDriveSync();
 
   useEffect(() => {
     Animated.timing(menuProgress, {
@@ -608,6 +602,10 @@ export default function NotepadApp() {
               },
             ]}
           >
+            <ScrollView
+              contentContainerStyle={{ gap: 8, paddingBottom: 32 }}
+              showsVerticalScrollIndicator={false}
+            >
             <Text
               style={[
                 styles.drawerTitle,
@@ -683,6 +681,52 @@ export default function NotepadApp() {
                 </View>
               </Pressable>
             </View>
+
+            <View
+              style={[styles.drawerBlock, { borderTopColor: palette.border }]}
+            >
+              <Text style={[styles.drawerBlockTitle, { color: palette.text }]}>
+                Backup
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setMenuOpen(false);
+                  router.push("/sync");
+                }}
+                style={[
+                  styles.drawerItem,
+                  { backgroundColor: palette.panelSoft },
+                ]}
+              >
+                <MaterialIcons
+                  color={palette.muted}
+                  name={driveSync.status === "signed-out" ? "cloud-off" : "cloud-done"}
+                  size={20}
+                />
+                <View style={styles.drawerThemeActionTextWrap}>
+                  <Text
+                    style={[styles.drawerItemText, { color: palette.text }]}
+                  >
+                    Backup & Sync
+                  </Text>
+                  <Text
+                    style={[
+                      styles.drawerThemeActionSubtext,
+                      { color: palette.muted },
+                    ]}
+                  >
+                    {driveSync.status === "signed-out"
+                      ? "Google Drive | not connected"
+                      : driveSync.status === "syncing"
+                        ? "Syncing..."
+                        : driveSync.status === "error"
+                          ? "Sync error"
+                          : "Google Drive | connected"}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+            </ScrollView>
           </Animated.View>
         </View>
       </View>

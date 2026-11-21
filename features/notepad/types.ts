@@ -50,6 +50,9 @@ export type ThemePreferences = {
   mode: ThemeMode;
 };
 
+// id -> ISO time of deletion. Lets deletions propagate through Drive sync.
+export type Tombstones = Record<string, string>;
+
 export type AppStore = {
   notes: NoteItem[];
   todos: TodoItem[];
@@ -57,6 +60,7 @@ export type AppStore = {
   shopping: ShoppingItem[];
   links: LinkItem[];
   recipes: Recipe[];
+  tombstones: Tombstones;
   preferences: ThemePreferences;
 };
 

@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useNotepadStore } from '@/features/notepad/use-notepad-store';
+import { useNotepadStore } from '@/features/notepad/notepad-store-provider';
 import { createId } from '@/features/notepad/utils';
 import { ACTION_CONFIG } from '@/features/recipes/action-config';
 import { ActionEditSheet } from '@/features/recipes/components/action-edit-sheet';
@@ -24,25 +24,20 @@ import { IngredientForm } from '@/features/recipes/components/ingredient-form';
 import { Timeline } from '@/features/recipes/components/timeline';
 import { ActionKind, ActionStep, Ingredient, Step } from '@/features/recipes/types';
 import { useRecipes } from '@/features/recipes/use-recipes';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { minimalThemes, resolveThemeMode } from '@/lib/themes';
+import { useAppTheme } from '@/hooks/use-app-theme';
 
 import { recipeEditorStyles as styles } from '@/features/recipes/recipe-editor.styles';
 
 export default function RecipeEditorScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const systemColorScheme = useColorScheme();
 
   const { store, setStore } = useNotepadStore();
   const { getRecipe, updateRecipe, setSteps } = useRecipes(store, setStore);
 
   const recipe = useMemo(() => (id ? getRecipe(id) : null), [getRecipe, id]);
 
-  const preferences = store.preferences;
-  const resolvedThemeMode = resolveThemeMode(preferences.mode, systemColorScheme);
-  const palette = minimalThemes[preferences.themeId][resolvedThemeMode];
-  const isDark = resolvedThemeMode === 'dark';
+  const { palette, isDark } = useAppTheme();
 
   const [title, setTitle] = useState(recipe?.title ?? '');
   const [servings, setServings] = useState<string>(

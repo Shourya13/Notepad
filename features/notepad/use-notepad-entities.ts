@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import { AppStore, LinkItem, NoteItem, ShoppingItem, TodoGroup, TodoItem } from "./types";
-import { createId, nowIso, reorderWithUpdate, toOpenableUrl } from "./utils";
+import { addTombstones, createId, nowIso, reorderWithUpdate, toOpenableUrl } from "./utils";
 
 export function useNotepadEntities(
   store: AppStore,
@@ -203,6 +203,7 @@ export function useNotepadEntities(
     setStore((currentStore) => ({
       ...currentStore,
       notes: currentStore.notes.filter((item) => item.id !== id),
+      tombstones: addTombstones(currentStore.tombstones, [id]),
     }));
     if (editingNoteId === id) {
       cancelNoteEdit();
@@ -267,6 +268,7 @@ export function useNotepadEntities(
     setStore((currentStore) => ({
       ...currentStore,
       todos: currentStore.todos.filter((item) => item.id !== id),
+      tombstones: addTombstones(currentStore.tombstones, [id]),
     }));
     if (editingTodoId === id) {
       cancelTodoEdit();
@@ -347,6 +349,14 @@ export function useNotepadEntities(
               ? { ...item, groupId: undefined, updatedAt: nowIso() }
               : item,
           ),
+      tombstones: addTombstones(currentStore.tombstones, [
+        id,
+        ...(options.deleteTodos
+          ? currentStore.todos
+              .filter((item) => item.groupId === id)
+              .map((item) => item.id)
+          : []),
+      ]),
     }));
   };
 
@@ -424,6 +434,7 @@ export function useNotepadEntities(
     setStore((currentStore) => ({
       ...currentStore,
       links: currentStore.links.filter((item) => item.id !== id),
+      tombstones: addTombstones(currentStore.tombstones, [id]),
     }));
     if (linkEditingId === id) {
       cancelLinkEdit();
@@ -493,6 +504,7 @@ export function useNotepadEntities(
     setStore((currentStore) => ({
       ...currentStore,
       shopping: currentStore.shopping.filter((item) => item.id !== id),
+      tombstones: addTombstones(currentStore.tombstones, [id]),
     }));
     if (editingShoppingId === id) {
       cancelShoppingEdit();

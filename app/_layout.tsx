@@ -7,7 +7,10 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-export default function RootLayout() {
+import { NotepadStoreProvider } from '@/features/notepad/notepad-store-provider';
+import { DriveSyncProvider } from '@/features/sync/drive-sync-provider';
+
+function RootNavigator() {
   const [fontsLoaded] = useFonts({
     Inter_400Regular: require('../assets/fonts/Inter_400Regular.ttf'),
     Inter_500Medium: require('../assets/fonts/Inter_500Medium.ttf'),
@@ -32,9 +35,21 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="themes" options={{ headerShown: false }} />
+        <Stack.Screen name="sync" options={{ headerShown: false }} />
+        <Stack.Screen name="oauthredirect" options={{ headerShown: false }} />
         <Stack.Screen name="recipe/[id]" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
     </GestureHandlerRootView>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <NotepadStoreProvider>
+      <DriveSyncProvider>
+        <RootNavigator />
+      </DriveSyncProvider>
+    </NotepadStoreProvider>
   );
 }
