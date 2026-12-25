@@ -40,7 +40,7 @@ export function RecipeList({ recipes, isHydrated, onOpen, onDelete }: Props) {
           <EmptyState
             icon="book-open"
             title="No recipes yet"
-            hint="Tap New recipe to write down a dish."
+            hint="Tap the + button to write down a dish."
           />
         )}
 

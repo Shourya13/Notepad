@@ -411,10 +411,9 @@ export default function NotepadApp() {
             accessibilityLabel={composerLabel}
             accessibilityRole="button"
             onPress={openComposer}
-            className="absolute bottom-4 right-5 h-14 flex-row items-center gap-2 rounded-full bg-primary px-5 shadow-lg shadow-black/30 active:opacity-90"
+            className="absolute bottom-4 right-5 h-16 w-16 items-center justify-center rounded-full bg-primary shadow-lg shadow-black/30 active:opacity-90"
           >
-            <Icon name="plus" size={22} className="text-primary-foreground" />
-            <Text className="font-sans-semibold text-primary-foreground">{composerLabel}</Text>
+            <Icon name="plus" size={30} className="text-primary-foreground" />
           </Pressable>
         </View>
 

@@ -169,7 +169,7 @@ export function EntityList({
                 hint={
                   deferredNoteSearch
                     ? "Try a different word."
-                    : "Tap New note to write your first one."
+                    : "Tap the + button to write your first one."
                 }
               />
             ) : (
@@ -201,7 +201,7 @@ export function EntityList({
                 hint={
                   deferredTodoSearch
                     ? "Try a different word."
-                    : "Tap New task to add what you need to do."
+                    : "Tap the + button to add what you need to do."
                 }
               />
             ) : (
@@ -269,7 +269,7 @@ export function EntityList({
                 hint={
                   deferredShoppingSearch
                     ? "Try a different word."
-                    : "Tap Add item to start your shopping list."
+                    : "Tap the + button to start your shopping list."
                 }
               />
             ) : (
@@ -299,7 +299,7 @@ export function EntityList({
                 hint={
                   deferredLinkSearch
                     ? "Try a different word."
-                    : "Tap Save link, or share a link from any app and choose Notepad."
+                    : "Tap the + button, or share a link from any app and choose Notepad."
                 }
               />
             ) : (
