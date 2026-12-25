@@ -3,6 +3,14 @@
 Notes, todos, shopping lists, links and recipes in one Expo / React Native app, with optional
 backup and sync to your own Google Drive.
 
+## Download
+
+**[Download the Android app (APK)](https://github.com/Shourya13/Notepad/raw/master/android/app/build/outputs/apk/release/app-release.apk)**
+
+Open the link on your Android phone, open the downloaded file and tap **Install**. If Android asks,
+allow your browser to install apps. The APK is not on the Play Store, so Android may warn you about
+installing from outside it.
+
 ## Run locally
 
 ```bash
