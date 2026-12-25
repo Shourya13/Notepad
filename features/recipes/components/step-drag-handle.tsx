@@ -1,27 +1,17 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 
-import { UiPalette } from '@/lib/themes';
-
-import { stepDragHandleStyles as styles } from './step-drag-handle.styles';
+import { Icon } from '@/components/ui/icon';
 
 type Props = {
   stepId: string;
-  palette: UiPalette;
   onDragStart: (stepId: string, x: number, y: number) => void;
   onDragMove: (x: number, y: number) => void;
   onDragEnd: () => void;
 };
 
-export function StepDragHandle({
-  stepId,
-  palette,
-  onDragStart,
-  onDragMove,
-  onDragEnd,
-}: Props) {
+export function StepDragHandle({ stepId, onDragStart, onDragMove, onDragEnd }: Props) {
   const dragging = useRef(false);
 
   const onGestureEvent = (event: any) => {
@@ -51,8 +41,8 @@ export function StepDragHandle({
       onGestureEvent={onGestureEvent}
       onHandlerStateChange={onHandlerStateChange}
     >
-      <View style={styles.handle} hitSlop={6}>
-        <MaterialIcons color={palette.muted} name="drag-indicator" size={20} />
+      <View className="h-11 w-9 items-center justify-center" hitSlop={6}>
+        <Icon name="menu" size={18} className="text-muted-foreground" />
       </View>
     </PanGestureHandler>
   );

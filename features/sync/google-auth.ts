@@ -17,6 +17,12 @@ const discovery: AuthSession.DiscoveryDocument = {
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const EXPIRY_MARGIN_MS = 60_000;
 
+// Google itself ended the sign-in (revoked access, or a refresh token that aged out).
+const GOOGLE_ENDED_SESSION =
+  'Google ended this sign-in, so you need to sign in again. If this keeps happening about once a week, ' +
+  'open Google Cloud Console > Google Auth Platform > Audience and set the publishing status to ' +
+  '"In production": refresh tokens of apps in "Testing" expire after 7 days.';
+
 export class SessionExpiredError extends Error {
   constructor(message = 'Your Google session expired. Please sign in again.') {
     super(message);
@@ -137,10 +143,15 @@ const refreshSession = (session: GoogleSession): Promise<GoogleSession> => {
       await saveSession(next);
       return next;
     } catch (error) {
-      // A rejected refresh token (revoked or expired) is final; network errors are not.
       if (error instanceof AuthSession.TokenError) {
-        await clearSession();
-        throw new SessionExpiredError();
+        // Only invalid_grant means the refresh token is gone for good. Anything else
+        // (server_error, temporarily_unavailable...) is Google having a bad moment, so
+        // the session is kept and the next sync tries again.
+        if (error.code === 'invalid_grant') {
+          await clearSession();
+          throw new SessionExpiredError(GOOGLE_ENDED_SESSION);
+        }
+        throw new Error(`Google could not refresh your sign-in (${error.code}). It will try again.`);
       }
       throw error;
     }

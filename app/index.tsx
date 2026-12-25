@@ -1,11 +1,14 @@
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 import { PanGestureHandler, State } from "react-native-gesture-handler";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
 
 import { AppFooter, FooterKey } from "@/features/navigation/app-footer";
 import { AddItemModal } from "@/features/notepad/components/add-item-modal";
@@ -16,7 +19,6 @@ import {
     TodoGroupActionsModal,
     TodoGroupNameModal,
 } from "@/features/notepad/components/todo-group-modals";
-import { indexStyles as styles } from "@/features/notepad/notepad-screen.styles";
 import { useNotepadStore } from "@/features/notepad/notepad-store-provider";
 import { SectionKey, sectionMeta } from "@/features/notepad/types";
 import { useNotepadEntities } from "@/features/notepad/use-notepad-entities";
@@ -25,7 +27,6 @@ import { useRecipes } from "@/features/recipes/use-recipes";
 import { SharedLink, useSharedLink } from "@/features/share/shared-link";
 import { useDriveSync } from "@/features/sync/drive-sync-provider";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { getPenColor, getSectionPalette } from "@/lib/section-colors";
 
 // Order used by the bottom nav and by the swipe navigation gesture below.
 const SECTION_ORDER: SectionKey[] = [
@@ -53,7 +54,6 @@ const SWIPE_NAV_VELOCITY = 500;
 
 export default function NotepadApp() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   const [activeSection, setActiveSection] = useState<SectionKey>("notes");
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -77,26 +77,7 @@ export default function NotepadApp() {
   const entities = useNotepadEntities(store, setStore);
   const recipesApi = useRecipes(store, setStore);
 
-  const { palette: themePalette, isDark } = useAppTheme();
-  // The whole screen is drawn in the active section's pen colour.
-  const palette = useMemo(
-    () => getSectionPalette(themePalette, activeSection, isDark),
-    [themePalette, activeSection, isDark],
-  );
-  const tabColors = useMemo(
-    () =>
-      Object.fromEntries(
-        SECTION_ORDER.map((key) => [key, getPenColor(key, isDark)]),
-      ) as Record<FooterKey, string>,
-    [isDark],
-  );
-  const tabContainers = useMemo(
-    () =>
-      Object.fromEntries(
-        SECTION_ORDER.map((key) => [key, getSectionPalette(themePalette, key, isDark).accentSoft]),
-      ) as Record<FooterKey, string>,
-    [themePalette, isDark],
-  );
+  const { colors, isDark } = useAppTheme();
   const driveSync = useDriveSync();
 
   const todoOpenCount = store.todos.filter((item) => !item.done).length;
@@ -294,85 +275,62 @@ export default function NotepadApp() {
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: palette.background }]}
+      style={{ flex: 1, backgroundColor: colors.background }}
       edges={["top"]}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
-      <View style={styles.flex}>
+      <View className="flex-1">
         <AppHeader
           title={activeMeta.title}
           subtitle={activeSubtitle}
-          palette={palette}
           syncStatus={driveSync.status}
           onOpenSync={() => router.push("/sync")}
           onOpenThemes={() => router.push("/themes")}
         />
 
         {storageError ? (
-          <View
-            style={[
-              styles.warningBox,
-              {
-                backgroundColor: palette.dangerSoft,
-                borderColor: palette.danger,
-              },
-            ]}
-          >
-            <Text style={[styles.warningText, { color: palette.danger }]}>
-              {storageError}
-            </Text>
+          <View className="mx-5 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+            <Text className="text-sm text-destructive">{storageError}</Text>
           </View>
         ) : null}
 
         {activeSection === "todos" && todoSelectionMode ? (
-          <View
-            style={[
-              styles.selectionBar,
-              { backgroundColor: palette.accentSoft },
-            ]}
-          >
-            <MaterialIcons color={palette.accent} name="check-circle" size={20} />
-            <Text style={[styles.selectionText, { color: palette.text }]}>
+          <View className="mx-5 mb-3 flex-row items-center gap-2 rounded-2xl border border-border bg-secondary py-2 pl-4 pr-2">
+            <Text className="flex-1 font-sans-semibold">
               {selectedTodoIds.size} selected
             </Text>
-            <Pressable
+            <Button
               accessibilityLabel="Group selected tasks"
+              size="sm"
               onPress={openCreateGroupModal}
-              style={[
-                styles.selectionGroupButton,
-                { backgroundColor: palette.accent },
-              ]}
             >
-              <MaterialIcons name="create-new-folder" size={16} color={palette.onAccent} />
-              <Text style={[styles.selectionGroupText, { color: palette.onAccent }]}>
-                Group tasks
-              </Text>
-            </Pressable>
-            <Pressable
+              <Icon name="folder-plus" size={16} className="text-primary-foreground" />
+              <Text>Group tasks</Text>
+            </Button>
+            <Button
               accessibilityLabel="Cancel selection"
+              variant="ghost"
+              size="icon"
+              className="h-10 w-10"
               onPress={exitTodoSelection}
-              style={styles.selectionClose}
             >
-              <MaterialIcons name="close" size={18} color={palette.text} />
-            </Pressable>
+              <Icon name="x" size={20} />
+            </Button>
           </View>
         ) : activeSection === "notes" ? (
           <SearchBar
-            palette={palette}
             placeholder="Search notes"
             value={entities.noteSearch}
             onChangeText={entities.setNoteSearch}
           />
         ) : activeSection === "todos" ? (
           <SearchBar
-            palette={palette}
             placeholder="Search tasks"
             value={entities.todoSearch}
             onChangeText={entities.setTodoSearch}
           />
         ) : activeSection === "shopping" ? (
           <SearchBar
-            palette={palette}
             placeholder="Search shopping"
             value={entities.shoppingSearch}
             onChangeText={entities.setShoppingSearch}
@@ -380,100 +338,94 @@ export default function NotepadApp() {
         ) : activeSection === "links" ? (
           <SearchBar
             autoCapitalize="none"
-            palette={palette}
             placeholder="Search links"
             value={entities.linkSearch}
             onChangeText={entities.setLinkSearch}
           />
         ) : null}
 
-        <PanGestureHandler
-          activeOffsetX={[-30, 30]}
-          failOffsetY={[-15, 15]}
-          onHandlerStateChange={onSectionSwipeStateChange}
-        >
-          <View style={styles.flex}>
-            {activeSection === "recipes" ? (
-              <RecipeList
-                recipes={recipesApi.recipes}
-                isHydrated={isHydrated}
-                palette={palette}
-                onOpen={(recipe) =>
-                  router.push({ pathname: "/recipe/[id]", params: { id: recipe.id } })
-                }
-                onDelete={recipesApi.deleteRecipe}
-              />
-            ) : (
-              <EntityList
-                activeSection={activeSection}
-                isHydrated={isHydrated}
-                palette={palette}
-                notes={entities.notes}
-                todos={entities.todos}
-                todoGroups={entities.todoGroups}
-                todosByGroup={entities.todosByGroup}
-                ungroupedTodos={entities.ungroupedTodos}
-                links={entities.links}
-                shoppingItems={entities.shoppingItems}
-                deferredNoteSearch={entities.deferredNoteSearch}
-                deferredTodoSearch={entities.deferredTodoSearch}
-                deferredLinkSearch={entities.deferredLinkSearch}
-                deferredShoppingSearch={entities.deferredShoppingSearch}
-                todoSelectionMode={todoSelectionMode}
-                selectedTodoIds={selectedTodoIds}
-                onEditNote={(item) => {
-                  entities.editNote(item);
-                  setItemModalOpen(true);
-                }}
-                onDeleteNote={entities.deleteNote}
-                onEditTodo={(item) => {
-                  entities.editTodo(item);
-                  setItemModalOpen(true);
-                }}
-                onDeleteTodo={entities.deleteTodo}
-                onToggleTodo={entities.toggleTodo}
-                onEnterTodoSelection={enterTodoSelection}
-                onToggleTodoSelection={toggleTodoSelection}
-                onEditShopping={(item) => {
-                  entities.editShopping(item);
-                  setItemModalOpen(true);
-                }}
-                onDeleteShopping={entities.deleteShopping}
-                onEditLink={(item) => {
-                  entities.editLink(item);
-                  setSharedLinkFlow(false);
-                  setItemModalOpen(true);
-                }}
-                onDeleteLink={entities.deleteLink}
-                onOpenGroupActions={setGroupActionsId}
-              />
-            )}
-          </View>
-        </PanGestureHandler>
+        <View className="flex-1">
+          <PanGestureHandler
+            activeOffsetX={[-30, 30]}
+            failOffsetY={[-15, 15]}
+            onHandlerStateChange={onSectionSwipeStateChange}
+          >
+            <View className="flex-1">
+              {activeSection === "recipes" ? (
+                <RecipeList
+                  recipes={recipesApi.recipes}
+                  isHydrated={isHydrated}
+                  onOpen={(recipe) =>
+                    router.push({ pathname: "/recipe/[id]", params: { id: recipe.id } })
+                  }
+                  onDelete={recipesApi.deleteRecipe}
+                />
+              ) : (
+                <EntityList
+                  activeSection={activeSection}
+                  isHydrated={isHydrated}
+                  notes={entities.notes}
+                  todos={entities.todos}
+                  todoGroups={entities.todoGroups}
+                  todosByGroup={entities.todosByGroup}
+                  ungroupedTodos={entities.ungroupedTodos}
+                  links={entities.links}
+                  shoppingItems={entities.shoppingItems}
+                  deferredNoteSearch={entities.deferredNoteSearch}
+                  deferredTodoSearch={entities.deferredTodoSearch}
+                  deferredLinkSearch={entities.deferredLinkSearch}
+                  deferredShoppingSearch={entities.deferredShoppingSearch}
+                  todoSelectionMode={todoSelectionMode}
+                  selectedTodoIds={selectedTodoIds}
+                  onEditNote={(item) => {
+                    entities.editNote(item);
+                    setItemModalOpen(true);
+                  }}
+                  onDeleteNote={entities.deleteNote}
+                  onEditTodo={(item) => {
+                    entities.editTodo(item);
+                    setItemModalOpen(true);
+                  }}
+                  onDeleteTodo={entities.deleteTodo}
+                  onToggleTodo={entities.toggleTodo}
+                  onEnterTodoSelection={enterTodoSelection}
+                  onToggleTodoSelection={toggleTodoSelection}
+                  onEditShopping={(item) => {
+                    entities.editShopping(item);
+                    setItemModalOpen(true);
+                  }}
+                  onDeleteShopping={entities.deleteShopping}
+                  onEditLink={(item) => {
+                    entities.editLink(item);
+                    setSharedLinkFlow(false);
+                    setItemModalOpen(true);
+                  }}
+                  onDeleteLink={entities.deleteLink}
+                  onOpenGroupActions={setGroupActionsId}
+                />
+              )}
+            </View>
+          </PanGestureHandler>
 
-        <Pressable
-          accessibilityLabel={composerLabel}
-          onPress={openComposer}
-          style={[
-            styles.fabButton,
-            { backgroundColor: palette.accent, bottom: 96 + insets.bottom },
-          ]}
-        >
-          <MaterialIcons color={palette.onAccent} name="add" size={30} />
-        </Pressable>
+          <Pressable
+            accessibilityLabel={composerLabel}
+            accessibilityRole="button"
+            onPress={openComposer}
+            className="absolute bottom-4 right-5 h-14 flex-row items-center gap-2 rounded-full bg-primary px-5 shadow-lg shadow-black/30 active:opacity-90"
+          >
+            <Icon name="plus" size={22} className="text-primary-foreground" />
+            <Text className="font-sans-semibold text-primary-foreground">{composerLabel}</Text>
+          </Pressable>
+        </View>
 
         <AppFooter
           activeKey={activeSection}
-          palette={palette}
-          colors={tabColors}
-          containers={tabContainers}
           onPress={(key: FooterKey) => setActiveSection(key)}
         />
 
         <AddItemModal
           visible={itemModalOpen}
           activeSection={activeSection}
-          palette={palette}
           noteTitle={entities.noteTitle}
           noteBody={entities.noteBody}
           editingNoteId={entities.editingNoteId}
@@ -502,7 +454,6 @@ export default function NotepadApp() {
 
         <TodoGroupNameModal
           visible={groupNameModal.visible}
-          palette={palette}
           mode={groupNameModal.visible ? groupNameModal.mode : "create"}
           initialValue={
             groupNameModal.visible && groupNameModal.mode === "rename"
@@ -520,7 +471,6 @@ export default function NotepadApp() {
 
         <TodoGroupActionsModal
           visible={activeGroup !== null}
-          palette={palette}
           groupTitle={activeGroup?.title ?? ""}
           onRename={() => {
             if (!activeGroup) return;

@@ -1,7 +1,7 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { Recipe } from "@/features/recipes/types";
-import { ThemeId, ThemeMode } from "@/lib/themes";
+import type { ThemePreferences } from "@/lib/themes";
 
 export type SectionKey = "notes" | "todos" | "shopping" | "links" | "recipes";
 
@@ -45,10 +45,7 @@ export type LinkItem = {
   updatedAt: string;
 };
 
-export type ThemePreferences = {
-  themeId: ThemeId;
-  mode: ThemeMode;
-};
+export type { ThemePreferences };
 
 // id -> ISO time of deletion. Lets deletions propagate through Drive sync.
 export type Tombstones = Record<string, string>;

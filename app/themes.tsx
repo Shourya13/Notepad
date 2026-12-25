@@ -1,310 +1,190 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
+import { Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Fonts } from '@/constants/theme';
+import { Icon } from '@/components/ui/icon';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Text } from '@/components/ui/text';
+import { ScreenHeader } from '@/features/navigation/screen-header';
 import { useNotepadStore } from '@/features/notepad/notepad-store-provider';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import {
-    THEME_IDS,
-    THEME_MODES,
-    ThemeId,
-    ThemeMode,
-    minimalThemes,
-} from '@/lib/themes';
+import { THEME_IDS, THEME_SPECS, ThemeId, ThemeMode, buildTokens, toColor } from '@/lib/themes';
+import { cn } from '@/lib/utils';
+
+const GUTTER = 20;
+const GAP = 12;
+
+// A miniature of the real home screen drawn with a theme's own colours, so a theme is chosen by seeing it.
+function ThemePreview({ themeId, isDark, pureBlack }: { themeId: ThemeId; isDark: boolean; pureBlack: boolean }) {
+  const t = buildTokens(themeId, isDark, pureBlack);
+  const c = (name: keyof typeof t) => toColor(t[name]);
+
+  return (
+    <View style={{ height: 148, backgroundColor: c('background'), padding: 10 }}>
+      <Text
+        style={{ color: c('foreground'), fontSize: 15, lineHeight: 19, marginBottom: 6 }}
+        className="font-sans-bold">
+        Notes
+      </Text>
+      <View
+        style={{
+          height: 16,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor: c('input'),
+          backgroundColor: c('card'),
+          marginBottom: 6,
+        }}
+      />
+      {[0.62, 0.44].map((width, index) => (
+        <View
+          key={width}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            height: 26,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: c('border'),
+            backgroundColor: c('card'),
+            paddingHorizontal: 7,
+            marginBottom: 5,
+          }}>
+          <View
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 3,
+              borderWidth: 1.5,
+              borderColor: index === 0 ? c('primary') : c('muted-foreground'),
+              backgroundColor: index === 0 ? c('primary') : 'transparent',
+            }}
+          />
+          <View style={{ height: 4, width: `${width * 100}%`, borderRadius: 2, backgroundColor: c('foreground') }} />
+        </View>
+      ))}
+      <View
+        style={{
+          position: 'absolute',
+          right: 10,
+          bottom: 26,
+          width: 34,
+          height: 22,
+          borderRadius: 11,
+          backgroundColor: c('primary'),
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 20,
+          borderTopWidth: 1,
+          borderTopColor: c('border'),
+          backgroundColor: c('background'),
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          paddingHorizontal: 12,
+        }}>
+        <View style={{ width: 24, height: 10, borderRadius: 5, backgroundColor: c('secondary') }} />
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c('muted-foreground'), opacity: 0.6 }} />
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c('muted-foreground'), opacity: 0.6 }} />
+      </View>
+    </View>
+  );
+}
 
 export default function ThemeSettingsScreen() {
   const router = useRouter();
   const { isHydrated } = useNotepadStore();
-  const { preferences, palette, isDark, setPreferences } = useAppTheme();
-
-  const setMode = (mode: ThemeMode) => setPreferences({ mode });
-  const setTheme = (themeId: ThemeId) => setPreferences({ themeId });
-
+  const { preferences, isDark, colors, setPreferences } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const tileWidth = Math.floor((width - GUTTER * 2 - GAP) / 2);
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      <View style={styles.headerRow}>
-        <Pressable
-          onPress={() => router.back()}
-          style={[styles.backButton, { borderColor: palette.border, backgroundColor: palette.panel }]}>
-          <MaterialIcons name="arrow-back" size={18} color={palette.text} />
-        </Pressable>
-        <View style={styles.headerTextWrap}>
-          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.display }]}>
-            Appearance
-          </Text>
-          <Text style={[styles.headerSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-            Pick the paper and ink. Each section keeps its own pen colour.
-          </Text>
-        </View>
-      </View>
+      <ScreenHeader
+        title="Appearance"
+        subtitle="Choose a colour and a brightness. Every section uses the same colours."
+        onBack={() => router.back()}
+      />
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="px-5 pb-12 pt-2"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
+        <Text className="mb-3 font-sans-semibold text-base">Brightness</Text>
+        <SegmentedControl<ThemeMode>
+          value={preferences.mode}
+          onChange={(mode) => setPreferences({ mode })}
+          options={[
+            { value: 'system', label: 'Auto', icon: 'smartphone' },
+            { value: 'light', label: 'Light', icon: 'sun' },
+            { value: 'dark', label: 'Dark', icon: 'moon' },
+          ]}
+        />
 
-        {/* Mode selector */}
-        <View style={styles.sectionLabel}>
-          <Text style={[styles.sectionLabelText, { color: palette.muted, fontFamily: Fonts.mono }]}>
-            COLOR MODE
-          </Text>
-        </View>
-        <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.panel }]}>
-          <View style={styles.modeRow}>
-            {THEME_MODES.map((modeKey) => {
-              const active = preferences.mode === modeKey;
-              const icons = { system: 'brightness-auto', light: 'light-mode', dark: 'dark-mode' } as const;
-              const modeLabel = modeKey === 'system' ? 'Auto' : modeKey === 'light' ? 'Light' : 'Dark';
-              return (
-                <Pressable
-                  key={modeKey}
-                  onPress={() => setMode(modeKey)}
-                  style={[
-                    styles.modeChip,
-                    {
-                      borderColor: active ? palette.accent : palette.border,
-                      backgroundColor: active ? palette.accentSoft : 'transparent',
-                    },
-                  ]}>
-                  <MaterialIcons
-                    name={icons[modeKey]}
-                    size={16}
-                    color={active ? palette.accent : palette.muted}
-                  />
-                  <Text style={[
-                    styles.modeChipText,
-                    {
-                      color: active ? palette.text : palette.muted,
-                      fontFamily: Fonts.sans,
-                      fontWeight: active ? '600' : '400',
-                    },
-                  ]}>
-                    {modeLabel}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: preferences.pureBlack }}
+          onPress={() => setPreferences({ pureBlack: !preferences.pureBlack })}
+          className="mt-3 min-h-16 flex-row items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3">
+          <View className="flex-1">
+            <Text className="font-sans-medium">Pure black in dark mode</Text>
+            <Text className="text-sm text-muted-foreground">Saves battery on OLED screens</Text>
           </View>
-        </View>
+          <Switch
+            value={preferences.pureBlack}
+            onValueChange={(pureBlack) => setPreferences({ pureBlack })}
+            trackColor={{ false: colors.input, true: colors.primary }}
+            thumbColor={colors.background}
+          />
+        </Pressable>
 
-        {/* Theme list */}
-        <View style={styles.sectionLabel}>
-          <Text style={[styles.sectionLabelText, { color: palette.muted, fontFamily: Fonts.mono }]}>
-            PALETTE
-          </Text>
-        </View>
-        <View style={styles.themeList}>
+        <Text className="mb-3 mt-7 font-sans-semibold text-base">Colour</Text>
+        <View className="flex-row flex-wrap" style={{ columnGap: GAP, rowGap: 20 }}>
           {THEME_IDS.map((themeId) => {
-            const item = minimalThemes[themeId];
+            const spec = THEME_SPECS[themeId];
             const active = preferences.themeId === themeId;
-            const lightSwatch = item.light;
-            const darkSwatch = item.dark;
-
             return (
               <Pressable
                 key={themeId}
-                onPress={() => setTheme(themeId)}
-                style={[
-                  styles.themeItem,
-                  {
-                    borderColor: active ? palette.accent : palette.border,
-                    backgroundColor: active ? palette.accentSoft : palette.panel,
-                  },
-                ]}>
-                <View style={styles.themeTopRow}>
-                  <View style={styles.themeTitleWrap}>
-                    <Text style={[
-                      styles.themeTitle,
-                      { color: palette.text, fontFamily: Fonts.rounded, fontWeight: active ? '700' : '500' }
-                    ]}>
-                      {item.title}
-                    </Text>
-                    <Text style={[styles.themeSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-                      {item.subtitle}
-                    </Text>
-                  </View>
-                  {active && (
-                    <MaterialIcons name="check-circle" size={20} color={palette.accent} />
-                  )}
+                accessibilityRole="radio"
+                accessibilityLabel={`${spec.title}, ${spec.subtitle}`}
+                accessibilityState={{ selected: active }}
+                onPress={() => setPreferences({ themeId })}
+                style={{ width: tileWidth }}
+                className="gap-2.5 active:opacity-80">
+                <View
+                  className={cn(
+                    'overflow-hidden rounded-2xl',
+                    active ? 'border-2 border-primary' : 'border border-border'
+                  )}>
+                  <ThemePreview themeId={themeId} isDark={isDark} pureBlack={preferences.pureBlack} />
+                  {active ? (
+                    <View className="absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full bg-primary">
+                      <Icon name="check" size={14} className="text-primary-foreground" />
+                    </View>
+                  ) : null}
                 </View>
-
-                {/* Light + Dark swatch pair */}
-                <View style={styles.swatchPair}>
-                  <View style={styles.swatchHalf}>
-                    <View style={[styles.swatchDot, { backgroundColor: lightSwatch.background }]} />
-                    <View style={[styles.swatchDot, { backgroundColor: lightSwatch.panel }]} />
-                    <View style={[styles.swatchDot, styles.swatchDotLarge, { backgroundColor: lightSwatch.accent }]} />
-                    <View style={[styles.swatchDot, { backgroundColor: lightSwatch.text }]} />
-                  </View>
-                  <View style={[styles.swatchDivider, { backgroundColor: palette.border }]} />
-                  <View style={styles.swatchHalf}>
-                    <View style={[styles.swatchDot, { backgroundColor: darkSwatch.background }]} />
-                    <View style={[styles.swatchDot, { backgroundColor: darkSwatch.panel }]} />
-                    <View style={[styles.swatchDot, styles.swatchDotLarge, { backgroundColor: darkSwatch.accent }]} />
-                    <View style={[styles.swatchDot, { backgroundColor: darkSwatch.text }]} />
-                  </View>
+                <View className="px-0.5">
+                  <Text className="font-sans-semibold text-sm">{spec.title}</Text>
+                  <Text className="text-xs text-muted-foreground">{spec.subtitle}</Text>
                 </View>
               </Pressable>
             );
           })}
         </View>
 
-        {!isHydrated ? (
-          <Text style={[styles.loadingText, { color: palette.muted, fontFamily: Fonts.mono }]}>
-            Loading...
-          </Text>
-        ) : null}
+        {!isHydrated ? <Text className="mt-4 text-center text-sm text-muted-foreground">Loading…</Text> : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderWidth: 1,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTextWrap: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.6,
-  },
-  headerSubtext: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 40,
-    gap: 6,
-  },
-  sectionLabel: {
-    paddingHorizontal: 4,
-    paddingTop: 14,
-    paddingBottom: 6,
-  },
-  sectionLabelText: {
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 1.4,
-    fontWeight: '600',
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 6,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  modeChip: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
-  modeChipText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  themeList: {
-    gap: 8,
-  },
-  themeItem: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 14,
-    gap: 12,
-  },
-  themeTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  themeTitleWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  themeTitle: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  themeSubtext: {
-    fontSize: 12,
-    lineHeight: 16,
-    opacity: 0.8,
-  },
-  swatchPair: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-  },
-  swatchHalf: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 5,
-    alignItems: 'center',
-  },
-  swatchDivider: {
-    width: 1,
-    height: 20,
-    borderRadius: 1,
-    opacity: 0.4,
-  },
-  swatchDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(128,128,128,0.15)',
-  },
-  swatchDotLarge: {
-    width: 26,
-    height: 26,
-  },
-  loadingText: {
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: 'center',
-    marginTop: 16,
-    letterSpacing: 0.5,
-  },
-});

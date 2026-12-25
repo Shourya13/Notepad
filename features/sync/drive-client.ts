@@ -1,5 +1,3 @@
-import { SessionExpiredError } from './google-auth';
-
 const FILE_NAME = 'notepad-data.json';
 const API_URL = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -29,14 +27,16 @@ const driveFetch = async (getToken: TokenGetter, url: string, init: RequestInit 
       continue;
     }
     if (response.status === 401) {
-      throw new SessionExpiredError();
+      // The token was just refreshed successfully, so this is not an expired session. Keep the
+      // user signed in; a real revocation shows up as invalid_grant on the next refresh.
+      throw new DriveError(401, 'Google Drive rejected the request (401). It will try again.');
     }
     if (!response.ok) {
       throw new DriveError(response.status, `Google Drive request failed (${response.status}).`);
     }
     return response;
   }
-  throw new SessionExpiredError();
+  throw new DriveError(401, 'Google Drive rejected the request (401). It will try again.');
 };
 
 export async function findSyncFile(getToken: TokenGetter): Promise<string | null> {

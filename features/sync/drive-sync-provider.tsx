@@ -254,9 +254,19 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
   // Pull changes from other devices when the app comes back to the foreground.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void runSyncRef.current();
+      if (state !== 'active') {
+        return;
       }
+      // If the keystore could not be read at launch, pick the saved session up now.
+      if (!signedInRef.current) {
+        void loadSession().then((session) => {
+          if (session) {
+            setEmail(session.email ?? null);
+            setSignedIn(true);
+          }
+        });
+      }
+      void runSyncRef.current();
     });
     return () => subscription.remove();
   }, []);

@@ -1,46 +1,22 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
-import { Spacing } from '@/lib/design-tokens';
-import { UiPalette } from '@/lib/themes';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 
 type Props = {
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: IconName;
   title: string;
   hint?: string;
-  palette: UiPalette;
 };
 
-export function EmptyState({ icon, title, hint, palette }: Props) {
+export function EmptyState({ icon, title, hint }: Props) {
   return (
-    <View style={styles.wrap}>
-      <View style={[styles.circle, { backgroundColor: palette.accentSoft }]}>
-        <MaterialIcons name={icon} size={40} color={palette.accent} />
+    <View className="items-center gap-2 px-8 pt-16">
+      <View className="mb-3 h-16 w-16 items-center justify-center rounded-2xl border border-border bg-card">
+        <Icon name={icon} size={26} className="text-muted-foreground" />
       </View>
-      <Text style={[styles.title, { color: palette.text, fontFamily: Fonts.display }]}>{title}</Text>
-      {hint ? (
-        <Text style={[styles.hint, { color: palette.muted, fontFamily: Fonts.sans }]}>{hint}</Text>
-      ) : null}
+      <Text className="text-center font-sans-semibold text-xl">{title}</Text>
+      {hint ? <Text className="max-w-xs text-center text-base text-muted-foreground">{hint}</Text> : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    alignItems: 'center',
-    paddingHorizontal: Spacing.xxxl,
-    paddingTop: Spacing.huge + Spacing.xl,
-    gap: Spacing.sm,
-  },
-  circle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  title: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
-  hint: { fontSize: 14, lineHeight: 21, textAlign: 'center', maxWidth: 280 },
-});

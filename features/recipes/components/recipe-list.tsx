@@ -1,16 +1,13 @@
 import { ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/features/notepad/components/empty-state';
-import { entityListStyles as styles } from '@/features/notepad/components/entity-list.styles';
 import { SwipeableCard } from '@/features/notepad/components/swipeable-card';
 import { formatShortDate } from '@/features/notepad/utils';
-import { UiPalette } from '@/lib/themes';
 import { Recipe } from '../types';
 
 type Props = {
   recipes: Recipe[];
   isHydrated: boolean;
-  palette: UiPalette;
   onOpen: (recipe: Recipe) => void;
   onDelete: (id: string) => void;
 };
@@ -29,22 +26,21 @@ const buildSubtitle = (recipe: Recipe) => {
   return parts.length ? parts.join(', ') : 'No ingredients or steps yet';
 };
 
-export function RecipeList({ recipes, isHydrated, palette, onOpen, onDelete }: Props) {
+export function RecipeList({ recipes, isHydrated, onOpen, onDelete }: Props) {
   return (
-    <View style={styles.listArea}>
+    <View className="flex-1">
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="pb-44 pt-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {!isHydrated && <EmptyState icon="hourglass-empty" title="Loading..." palette={palette} />}
+        {!isHydrated && <EmptyState icon="loader" title="Loading..." />}
 
         {isHydrated && recipes.length === 0 && (
           <EmptyState
-            icon="restaurant-menu"
+            icon="book-open"
             title="No recipes yet"
-            hint="Tap the + button to write down a dish."
-            palette={palette}
+            hint="Tap New recipe to write down a dish."
           />
         )}
 
@@ -53,11 +49,11 @@ export function RecipeList({ recipes, isHydrated, palette, onOpen, onDelete }: P
             <SwipeableCard
               key={recipe.id}
               id={recipe.id}
-              serifTitle
+              prominent
+              showChevron
               title={recipe.title || 'Untitled recipe'}
               subtitle={buildSubtitle(recipe)}
               timestamp={formatShortDate(recipe.updatedAt)}
-              palette={palette}
               onPress={() => onOpen(recipe)}
               onLeftSwipe={() => onDelete(recipe.id)}
               showDoneAction={false}

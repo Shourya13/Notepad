@@ -1,16 +1,17 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { UiPalette } from '@/lib/themes';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+
 import { ACTION_CONFIG } from '../action-config';
 import { Step } from '../types';
 
 import { StepDragHandle } from './step-drag-handle';
-import { timelineStyles as styles } from './timeline.styles';
 
 type Props = {
   steps: Step[];
-  palette: UiPalette;
   dropIndex: number | null;
   draggingStepId: string | null;
   onEditIngredient: (stepId: string) => void;
@@ -50,9 +51,12 @@ const formatIngredient = (
   return line;
 };
 
+function DropIndicator() {
+  return <View className="my-1 ml-9 mr-1 h-[3px] rounded-full bg-primary" />;
+}
+
 export function Timeline({
   steps,
-  palette,
   dropIndex,
   draggingStepId,
   onEditIngredient,
@@ -70,34 +74,23 @@ export function Timeline({
   const isEmpty = steps.length === 0;
 
   return (
-    <View style={styles.container}>
+    <View className="gap-3">
       {isEmpty ? (
-        <Pressable
-          ref={registerListRef as any}
-          onLayout={onListLayout}
-          onPress={onAddAction}
-          style={[styles.emptyState, { backgroundColor: palette.panel }]}
-        >
-          <MaterialIcons color={palette.muted} name="timeline" size={26} />
-          <Text style={[styles.emptyTitle, { color: palette.text }]}>
-            Empty timeline
-          </Text>
-          <Text style={[styles.emptyText, { color: palette.muted }]}>
-            Tap to add your first action, or add an ingredient below.
-          </Text>
-          {dropIndex === 0 ? (
-            <View style={[styles.dropIndicator, { backgroundColor: palette.accent }]} />
-          ) : null}
-        </Pressable>
+        <View ref={registerListRef} onLayout={onListLayout}>
+          <Pressable
+            onPress={onAddAction}
+            className="items-center gap-2 rounded-2xl border border-dashed border-input bg-card px-6 py-8 active:bg-accent">
+            <Icon name="list" size={26} className="text-muted-foreground" />
+            <Text className="font-sans-semibold">Empty timeline</Text>
+            <Text className="text-center text-sm text-muted-foreground">
+              Tap to add your first action, or add an ingredient below.
+            </Text>
+            {dropIndex === 0 ? <DropIndicator /> : null}
+          </Pressable>
+        </View>
       ) : (
-        <View
-          ref={registerListRef}
-          onLayout={onListLayout}
-          style={styles.stepList}
-        >
-          {dropIndex === 0 ? (
-            <View style={[styles.dropIndicator, { backgroundColor: palette.accent }]} />
-          ) : null}
+        <View ref={registerListRef} onLayout={onListLayout}>
+          {dropIndex === 0 ? <DropIndicator /> : null}
 
           {steps.map((step, index) => {
             const isLast = index === steps.length - 1;
@@ -108,49 +101,34 @@ export function Timeline({
                   onLayout={(e) =>
                     onStepLayout(step.id, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
                   }
-                  style={[styles.stepRow, isBeingDragged ? styles.draggingRow : null]}
-                >
-                  <View style={styles.gutter}>
+                  className={cn('flex-row items-stretch gap-2.5 pb-2', isBeingDragged && 'opacity-30')}>
+                  <View className="w-6 items-center pt-[22px]">
                     <View
-                      style={[
-                        styles.dot,
-                        {
-                          backgroundColor:
-                            step.kind === 'ingredient' ? palette.accent : palette.success,
-                        },
-                      ]}
+                      className={cn(
+                        'h-3 w-3 rounded-full',
+                        step.kind === 'ingredient' ? 'border-2 border-muted-foreground' : 'bg-primary'
+                      )}
                     />
-                    {!isLast ? (
-                      <View
-                        style={[
-                          styles.connector,
-                          { backgroundColor: palette.border },
-                        ]}
-                      />
-                    ) : null}
+                    {!isLast ? <View className="mt-1 min-h-3.5 w-0.5 flex-1 bg-border" /> : null}
                   </View>
 
                   {step.kind === 'ingredient' ? (
                     <Pressable
                       onPress={() => onEditIngredient(step.id)}
-                      style={[styles.ingredientPill, { backgroundColor: palette.panel }]}
-                    >
-                      <Text
-                        style={[styles.ingredientText, { color: palette.text }]}
-                        numberOfLines={2}
-                      >
+                      className="min-h-14 flex-1 flex-row items-center rounded-2xl border border-border bg-card py-2 pl-4 pr-1 active:bg-accent">
+                      <Text numberOfLines={2} className="flex-1 font-sans-medium">
                         {formatIngredient(step)}
                       </Text>
-                      <Pressable
-                        hitSlop={8}
-                        onPress={() => onDeleteStep(step.id)}
-                        style={styles.deleteHit}
-                      >
-                        <MaterialIcons color={palette.muted} name="close" size={20} />
-                      </Pressable>
+                      <Button
+                        accessibilityLabel="Remove ingredient"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        onPress={() => onDeleteStep(step.id)}>
+                        <Icon name="x" size={18} className="text-muted-foreground" />
+                      </Button>
                       <StepDragHandle
                         stepId={step.id}
-                        palette={palette}
                         onDragStart={onStepDragStart}
                         onDragMove={onStepDragMove}
                         onDragEnd={onStepDragEnd}
@@ -159,83 +137,64 @@ export function Timeline({
                   ) : (
                     <Pressable
                       onPress={() => onEditAction(step.id)}
-                      style={[styles.actionCard, { backgroundColor: palette.panel }]}
-                    >
-                      <View style={styles.actionContent}>
-                        <View style={styles.actionHeader}>
-                          <MaterialIcons
-                            color={palette.success}
-                            name={ACTION_CONFIG[step.action].icon}
-                            size={18}
-                          />
-                          <Text style={[styles.actionTitle, { color: palette.text }]}>
-                            {ACTION_CONFIG[step.action].label}
-                          </Text>
+                      className="min-h-14 flex-1 flex-row items-center rounded-2xl border border-border bg-card py-2 pl-4 pr-1 active:bg-accent">
+                      <View className="flex-1 gap-1">
+                        <View className="flex-row flex-wrap items-center gap-2">
+                          <Icon name={ACTION_CONFIG[step.action].icon} size={17} className="text-primary" />
+                          <Text className="font-sans-semibold">{ACTION_CONFIG[step.action].label}</Text>
                           {step.durationMin != null ? (
-                            <Text style={[styles.actionMeta, { color: palette.muted }]}>
-                              · {step.durationMin} min
-                            </Text>
+                            <View className="rounded-md bg-secondary px-2 py-0.5">
+                              <Text className="font-sans-medium text-xs text-secondary-foreground">
+                                {step.durationMin} min
+                              </Text>
+                            </View>
                           ) : null}
                           {step.tempC != null ? (
-                            <Text style={[styles.actionMeta, { color: palette.muted }]}>
-                              · {step.tempC}°C
-                            </Text>
+                            <View className="rounded-md bg-secondary px-2 py-0.5">
+                              <Text className="font-sans-medium text-xs text-secondary-foreground">
+                                {step.tempC}°C
+                              </Text>
+                            </View>
                           ) : null}
                         </View>
                         {step.note ? (
-                          <Text style={[styles.actionNote, { color: palette.muted }]}>
-                            {step.note}
-                          </Text>
+                          <Text className="text-sm text-muted-foreground">{step.note}</Text>
                         ) : null}
                       </View>
-                      <View style={styles.actionRight}>
-                        <Pressable
-                          hitSlop={8}
-                          onPress={() => onDeleteStep(step.id)}
-                          style={styles.deleteHit}
-                        >
-                          <MaterialIcons color={palette.muted} name="close" size={20} />
-                        </Pressable>
-                        <StepDragHandle
-                          stepId={step.id}
-                          palette={palette}
-                          onDragStart={onStepDragStart}
-                          onDragMove={onStepDragMove}
-                          onDragEnd={onStepDragEnd}
-                        />
-                      </View>
+                      <Button
+                        accessibilityLabel="Remove step"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        onPress={() => onDeleteStep(step.id)}>
+                        <Icon name="x" size={18} className="text-muted-foreground" />
+                      </Button>
+                      <StepDragHandle
+                        stepId={step.id}
+                        onDragStart={onStepDragStart}
+                        onDragMove={onStepDragMove}
+                        onDragEnd={onStepDragEnd}
+                      />
                     </Pressable>
                   )}
                 </View>
 
-                {dropIndex === index + 1 ? (
-                  <View style={[styles.dropIndicator, { backgroundColor: palette.accent }]} />
-                ) : null}
+                {dropIndex === index + 1 ? <DropIndicator /> : null}
               </View>
             );
           })}
         </View>
       )}
 
-      <View style={styles.ctaRow}>
-        <Pressable
-          onPress={onAddIngredient}
-          style={[styles.ctaButton, styles.ctaSecondary, { backgroundColor: palette.panel, borderColor: palette.border }]}
-        >
-          <MaterialIcons color={palette.text} name="label" size={18} />
-          <Text style={[styles.ctaText, { color: palette.text }]}>
-            Ingredient
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={onAddAction}
-          style={[styles.ctaButton, styles.ctaPrimary, { backgroundColor: palette.accent }]}
-        >
-          <MaterialIcons color="#fff" name="playlist-add" size={18} />
-          <Text style={[styles.ctaText, { color: '#fff' }]}>
-            Add action
-          </Text>
-        </Pressable>
+      <View className="mt-3 flex-row gap-3">
+        <Button variant="secondary" className="flex-1" onPress={onAddIngredient}>
+          <Icon name="tag" size={18} className="text-secondary-foreground" />
+          <Text>Ingredient</Text>
+        </Button>
+        <Button className="flex-1" onPress={onAddAction}>
+          <Icon name="plus" size={18} className="text-primary-foreground" />
+          <Text>Add action</Text>
+        </Button>
       </View>
     </View>
   );

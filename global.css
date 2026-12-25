@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fallback tokens (Zinc, light). The active theme is applied at runtime with vars() in app/_layout.tsx. */
+@layer base {
+  :root {
+    --background: 240 5% 98.5%;
+    --foreground: 240 5% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 5% 6%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 5% 6%;
+    --primary: 240 6% 10%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 5% 95.5%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 95.5%;
+    --muted-foreground: 240 4.5% 42%;
+    --accent: 240 5% 94%;
+    --accent-foreground: 240 6% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5% 90%;
+    --input: 240 5% 88%;
+    --ring: 240 6% 10%;
+  }
+}

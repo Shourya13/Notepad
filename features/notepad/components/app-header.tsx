@@ -1,99 +1,61 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Fonts } from '@/constants/theme';
+import { Button } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import type { SyncStatus } from '@/features/sync/drive-sync-provider';
-import { Spacing } from '@/lib/design-tokens';
-import { UiPalette } from '@/lib/themes';
+import { useAppTheme } from '@/hooks/use-app-theme';
+import { cn } from '@/lib/utils';
 
 type Props = {
   title: string;
   subtitle: string;
-  palette: UiPalette;
   syncStatus: SyncStatus;
   onOpenSync: () => void;
   onOpenThemes: () => void;
 };
 
-const syncButton = (status: SyncStatus, palette: UiPalette) => {
+const syncButton = (status: SyncStatus): { icon: IconName | null; dot: string | null; label: string } => {
   switch (status) {
     case 'signed-out':
-      return { icon: 'cloud-upload' as const, dot: null, label: 'Back up to Google Drive' };
+      return { icon: 'upload-cloud', dot: null, label: 'Back up to Google Drive' };
     case 'syncing':
       return { icon: null, dot: null, label: 'Syncing with Google Drive' };
     case 'offline':
-      return { icon: 'cloud-off' as const, dot: palette.muted, label: 'Offline. Changes will sync later' };
+      return { icon: 'cloud-off', dot: 'bg-muted-foreground', label: 'Offline. Changes will sync later' };
     case 'error':
-      return { icon: 'cloud-off' as const, dot: palette.danger, label: 'Sync problem. Open backup settings' };
+      return { icon: 'alert-circle', dot: 'bg-destructive', label: 'Sync problem. Open backup settings' };
     default:
-      return { icon: 'cloud-done' as const, dot: palette.success, label: 'Synced with Google Drive' };
+      return { icon: 'cloud', dot: 'bg-primary', label: 'Synced with Google Drive' };
   }
 };
 
-export function AppHeader({ title, subtitle, palette, syncStatus, onOpenSync, onOpenThemes }: Props) {
-  const sync = syncButton(syncStatus, palette);
+export function AppHeader({ title, subtitle, syncStatus, onOpenSync, onOpenThemes }: Props) {
+  const { colors } = useAppTheme();
+  const sync = syncButton(syncStatus);
 
   return (
-    <View style={styles.row}>
-      <View style={styles.titleWrap}>
-        <Text numberOfLines={1} style={[styles.title, { color: palette.text, fontFamily: Fonts.display }]}>
+    <View className="flex-row items-end px-5 pb-4 pt-3">
+      <View className="flex-1 gap-0.5">
+        <Text numberOfLines={1} className="font-sans-bold text-3xl tracking-tight">
           {title}
         </Text>
-        <Text style={[styles.subtitle, { color: palette.muted, fontFamily: Fonts.sans }]}>{subtitle}</Text>
+        <Text className="text-sm text-muted-foreground">{subtitle}</Text>
       </View>
 
-      <Pressable
-        accessibilityLabel={sync.label}
-        hitSlop={6}
-        onPress={onOpenSync}
-        style={styles.iconButton}>
+      <Button accessibilityLabel={sync.label} variant="ghost" size="icon" onPress={onOpenSync}>
         {sync.icon ? (
-          <MaterialIcons name={sync.icon} size={24} color={palette.text} />
+          <Icon name={sync.icon} size={21} className="text-foreground" />
         ) : (
-          <ActivityIndicator size="small" color={palette.accent} />
+          <ActivityIndicator size="small" color={colors.primary} />
         )}
         {sync.dot ? (
-          <View style={[styles.dot, { backgroundColor: sync.dot, borderColor: palette.background }]} />
+          <View className={cn('absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full border-2 border-background', sync.dot)} />
         ) : null}
-      </Pressable>
-
-      <Pressable
-        accessibilityLabel="Appearance"
-        hitSlop={6}
-        onPress={onOpenThemes}
-        style={styles.iconButton}>
-        <MaterialIcons name="palette" size={24} color={palette.text} />
-      </Pressable>
+      </Button>
+      <Button accessibilityLabel="Appearance" variant="ghost" size="icon" onPress={onOpenThemes}>
+        <Icon name="sliders" size={21} className="text-foreground" />
+      </Button>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.xs,
-    paddingLeft: Spacing.xl,
-    paddingRight: Spacing.sm,
-    paddingTop: Spacing.sm,
-    paddingBottom: Spacing.sm,
-  },
-  titleWrap: { flex: 1, gap: 2 },
-  title: { fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, lineHeight: 20 },
-  iconButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    borderWidth: 2,
-  },
-});

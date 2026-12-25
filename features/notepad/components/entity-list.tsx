@@ -1,7 +1,11 @@
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
 
 import {
     LinkItem,
@@ -19,16 +23,12 @@ import {
     toOpenableUrl,
 } from "../utils";
 
-import { Fonts } from "@/constants/theme";
-import { UiPalette } from "@/lib/themes";
-import { entityListStyles as styles } from "./entity-list.styles";
 import { EmptyState } from "./empty-state";
 import { SwipeableCard } from "./swipeable-card";
 
 type Props = {
   activeSection: SectionKey;
   isHydrated: boolean;
-  palette: UiPalette;
   notes: NoteItem[];
   todos: TodoItem[];
   todoGroups: TodoGroup[];
@@ -59,7 +59,6 @@ type Props = {
 export function EntityList({
   activeSection,
   isHydrated,
-  palette,
   notes,
   todos,
   todoGroups,
@@ -109,7 +108,6 @@ export function EntityList({
       onCheckPress={() => onToggleTodo(item.id)}
       title={item.title || "Untitled task"}
       timestamp={formatShortDate(item.updatedAt)}
-      palette={palette}
       isDone={item.done}
       onPress={() =>
         todoSelectionMode ? onToggleTodoSelection(item.id) : onEditTodo(item)
@@ -152,42 +150,38 @@ export function EntityList({
   };
 
   return (
-    <View style={styles.listArea}>
+    <View className="flex-1">
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="pb-44 pt-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         {/* Loading State */}
-        {!isHydrated && (
-          <EmptyState icon="hourglass-empty" title="Loading..." palette={palette} />
-        )}
+        {!isHydrated && <EmptyState icon="loader" title="Loading..." />}
 
         {/* NOTES SECTION */}
         {isHydrated && activeSection === "notes" && (
           <>
             {notes.length === 0 ? (
               <EmptyState
-                icon={deferredNoteSearch ? "search-off" : "sticky-note-2"}
+                icon={deferredNoteSearch ? "search" : "file-text"}
                 title={deferredNoteSearch ? "No matching notes" : "No notes yet"}
                 hint={
                   deferredNoteSearch
                     ? "Try a different word."
-                    : "Tap the + button to write your first note."
+                    : "Tap New note to write your first one."
                 }
-                palette={palette}
               />
             ) : (
               notes.map((item) => (
                 <SwipeableCard
                   key={item.id}
                   id={item.id}
-                  serifTitle
+                  prominent
                   title={item.title || "Untitled note"}
                   subtitle={item.body?.trim().slice(0, 160) || "No text yet"}
                   subtitleLines={2}
                   timestamp={formatShortDate(item.updatedAt)}
-                  palette={palette}
                   onPress={() => onEditNote(item)}
                   onLeftSwipe={() => onDeleteNote(item.id)}
                   showDoneAction={false}
@@ -202,14 +196,13 @@ export function EntityList({
           <>
             {todos.length === 0 ? (
               <EmptyState
-                icon={deferredTodoSearch ? "search-off" : "checklist"}
+                icon={deferredTodoSearch ? "search" : "check-square"}
                 title={deferredTodoSearch ? "No matching tasks" : "Nothing to do"}
                 hint={
                   deferredTodoSearch
                     ? "Try a different word."
-                    : "Tap the + button to add what you need to do."
+                    : "Tap New task to add what you need to do."
                 }
-                palette={palette}
               />
             ) : (
               <>
@@ -223,69 +216,40 @@ export function EntityList({
                   const openCount = groupTodos.length - doneCount;
                   const isCollapsed = collapsedGroups.has(group.id);
                   return (
-                    <View key={group.id} style={styles.groupBlock}>
-                      <View
-                        style={[
-                          styles.groupHeader,
-                          { backgroundColor: palette.accentSoft },
-                        ]}
-                      >
+                    <View key={group.id}>
+                      <View className="mx-5 mb-2.5 mt-2 flex-row items-center">
                         <Pressable
+                          accessibilityLabel={isCollapsed ? `Expand ${group.title}` : `Collapse ${group.title}`}
                           onPress={() => toggleGroupCollapsed(group.id)}
-                          style={styles.groupHeaderMain}
-                          android_ripple={{ color: palette.border }}
-                        >
-                          <MaterialIcons
-                            name={isCollapsed ? "chevron-right" : "expand-more"}
-                            size={22}
-                            color={palette.muted}
-                          />
-                          <View style={styles.groupTitleBlock}>
-                            <Text
-                              style={[
-                                styles.groupTitle,
-                                {
-                                  color: palette.text,
-                                  fontFamily: Fonts.rounded,
-                                },
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {group.title}
-                            </Text>
-                            <Text
-                              style={[
-                                styles.groupMeta,
-                                {
-                                  color: palette.muted,
-                                  fontFamily: Fonts.sans,
-                                },
-                              ]}
-                            >
-                              {groupTodos.length === 0
-                                ? "No tasks in this group"
-                                : `${openCount} to do, ${doneCount} done`}
-                            </Text>
-                          </View>
-                        </Pressable>
-                        <Pressable
-                          accessibilityLabel="Group actions"
-                          onPress={() => onOpenGroupActions(group.id)}
-                          style={styles.groupMenuButton}
-                          android_ripple={{ color: palette.border, borderless: true }}
-                        >
-                          <MaterialIcons
-                            name="more-vert"
+                          className="min-h-11 flex-1 flex-row items-center gap-2 rounded-xl active:bg-accent">
+                          <Icon
+                            name={isCollapsed ? "chevron-right" : "chevron-down"}
                             size={20}
-                            color={palette.muted}
+                            className="text-muted-foreground"
                           />
+                          <Text numberOfLines={1} className="shrink font-sans-semibold text-base">
+                            {group.title}
+                          </Text>
+                          <Badge variant="secondary">
+                            <Text>
+                              {groupTodos.length === 0
+                                ? "Empty"
+                                : `${openCount} open, ${doneCount} done`}
+                            </Text>
+                          </Badge>
                         </Pressable>
+                        <Button
+                          accessibilityLabel="Group actions"
+                          variant="ghost"
+                          size="icon"
+                          className="-mr-2"
+                          onPress={() => onOpenGroupActions(group.id)}>
+                          <Icon name="more-horizontal" size={20} className="text-muted-foreground" />
+                        </Button>
                       </View>
-                      {!isCollapsed && groupTodos.length > 0 ? (
-                        <View style={styles.groupItems}>
-                          {groupTodos.map(renderTodoCard)}
-                        </View>
-                      ) : null}
+                      {!isCollapsed && groupTodos.length > 0
+                        ? groupTodos.map(renderTodoCard)
+                        : null}
                     </View>
                   );
                 })}
@@ -300,14 +264,13 @@ export function EntityList({
           <>
             {shoppingItems.length === 0 ? (
               <EmptyState
-                icon={deferredShoppingSearch ? "search-off" : "shopping-cart"}
+                icon={deferredShoppingSearch ? "search" : "shopping-cart"}
                 title={deferredShoppingSearch ? "No matching items" : "List is empty"}
                 hint={
                   deferredShoppingSearch
                     ? "Try a different word."
-                    : "Tap the + button to start your shopping list."
+                    : "Tap Add item to start your shopping list."
                 }
-                palette={palette}
               />
             ) : (
               shoppingItems.map((item) => (
@@ -317,7 +280,6 @@ export function EntityList({
                   title={item.label || "Untitled item"}
                   meta={item.quantity || undefined}
                   timestamp={formatShortDate(item.updatedAt)}
-                  palette={palette}
                   onPress={() => onEditShopping(item)}
                   onLeftSwipe={() => onDeleteShopping(item.id)}
                   showDoneAction={false}
@@ -332,14 +294,13 @@ export function EntityList({
           <>
             {links.length === 0 ? (
               <EmptyState
-                icon={deferredLinkSearch ? "search-off" : "link"}
+                icon={deferredLinkSearch ? "search" : "link"}
                 title={deferredLinkSearch ? "No matching links" : "No links saved"}
                 hint={
                   deferredLinkSearch
                     ? "Try a different word."
-                    : "Tap the + button, or share a link from any app and choose Notepad."
+                    : "Tap Save link, or share a link from any app and choose Notepad."
                 }
-                palette={palette}
               />
             ) : (
               links.map((item) => {
@@ -353,12 +314,11 @@ export function EntityList({
                     title={description || (url ? formatLinkLabel(url) : "Untitled link")}
                     subtitle={url ? formatLinkLabel(url) : "No link yet"}
                     timestamp={formatShortDate(item.updatedAt)}
-                    palette={palette}
                     onPress={() => (url ? openLink(url) : onEditLink(item))}
                     onLeftSwipe={() => onDeleteLink(item.id)}
                     showDoneAction={false}
                     trailingAction={{
-                      icon: "edit",
+                      icon: "edit-2",
                       accessibilityLabel: "Edit link",
                       onPress: () => onEditLink(item),
                     }}

@@ -1,26 +1,25 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import type { IconName } from '@/components/ui/icon';
 
 import { ActionKind } from './types';
 
 type ActionMeta = {
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: IconName;
   defaultMin: number;
-  tone: 'heat' | 'prep' | 'wait' | 'serve';
 };
 
 export const ACTION_CONFIG: Record<ActionKind, ActionMeta> = {
-  saute: { label: 'Sauté', icon: 'local-fire-department', defaultMin: 5, tone: 'heat' },
-  fry: { label: 'Fry', icon: 'outdoor-grill', defaultMin: 8, tone: 'heat' },
-  boil: { label: 'Boil', icon: 'water-drop', defaultMin: 10, tone: 'heat' },
-  bake: { label: 'Bake', icon: 'cake', defaultMin: 30, tone: 'heat' },
-  simmer: { label: 'Simmer', icon: 'whatshot', defaultMin: 20, tone: 'heat' },
-  roast: { label: 'Roast', icon: 'whatshot', defaultMin: 25, tone: 'heat' },
-  mix: { label: 'Mix', icon: 'blender', defaultMin: 2, tone: 'prep' },
-  chop: { label: 'Chop', icon: 'content-cut', defaultMin: 3, tone: 'prep' },
-  rest: { label: 'Rest', icon: 'schedule', defaultMin: 10, tone: 'wait' },
-  marinate: { label: 'Marinate', icon: 'hourglass-bottom', defaultMin: 30, tone: 'wait' },
-  serve: { label: 'Serve', icon: 'restaurant', defaultMin: 0, tone: 'serve' },
+  saute: { label: 'Sauté', icon: 'zap', defaultMin: 5 },
+  fry: { label: 'Fry', icon: 'sun', defaultMin: 8 },
+  boil: { label: 'Boil', icon: 'droplet', defaultMin: 10 },
+  bake: { label: 'Bake', icon: 'box', defaultMin: 30 },
+  simmer: { label: 'Simmer', icon: 'thermometer', defaultMin: 20 },
+  roast: { label: 'Roast', icon: 'layers', defaultMin: 25 },
+  mix: { label: 'Mix', icon: 'shuffle', defaultMin: 2 },
+  chop: { label: 'Chop', icon: 'scissors', defaultMin: 3 },
+  rest: { label: 'Rest', icon: 'pause-circle', defaultMin: 10 },
+  marinate: { label: 'Marinate', icon: 'clock', defaultMin: 30 },
+  serve: { label: 'Serve', icon: 'check-circle', defaultMin: 0 },
 };
 
 export const ACTION_ORDER: ActionKind[] = [

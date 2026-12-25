@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,13 +6,17 @@ import {
     Animated,
     KeyboardAvoidingView,
     Platform,
-    Pressable,
     ScrollView,
-    Text,
     TextInput,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
 
 import { useNotepadStore } from '@/features/notepad/notepad-store-provider';
 import { createId } from '@/features/notepad/utils';
@@ -37,7 +40,7 @@ export default function RecipeEditorScreen() {
 
   const recipe = useMemo(() => (id ? getRecipe(id) : null), [getRecipe, id]);
 
-  const { palette, isDark } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
 
   const [title, setTitle] = useState(recipe?.title ?? '');
   const [servings, setServings] = useState<string>(
@@ -281,22 +284,15 @@ export default function RecipeEditorScreen() {
   if (!recipe) {
     return (
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: palette.background }]}
+        style={{ flex: 1, backgroundColor: colors.background }}
         edges={['top', 'bottom']}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <View style={styles.notFound}>
-          <Text style={[styles.notFoundText, { color: palette.muted }]}>
-            Recipe not found.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backButton, { backgroundColor: palette.panel }]}
-          >
-            <Text style={[styles.backButtonText, { color: palette.text }]}>
-              Go back
-            </Text>
-          </Pressable>
+        <View className="flex-1 items-center justify-center gap-4 p-6">
+          <Text className="text-base text-muted-foreground">Recipe not found.</Text>
+          <Button variant="secondary" onPress={() => router.back()}>
+            <Text>Go back</Text>
+          </Button>
         </View>
       </SafeAreaView>
     );
@@ -304,7 +300,7 @@ export default function RecipeEditorScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: palette.background }]}
+      style={{ flex: 1, backgroundColor: colors.background }}
       edges={['top', 'bottom']}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -312,18 +308,10 @@ export default function RecipeEditorScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.headerRow}>
-          <Pressable
-            accessibilityLabel="Back"
-            onPress={goBack}
-            style={[styles.iconButton, { backgroundColor: palette.panel }]}
-          >
-            <MaterialIcons color={palette.text} name="arrow-back" size={22} />
-          </Pressable>
-
-          <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerLabel, { color: palette.muted }]}>Recipe</Text>
-          </View>
+        <View className="px-5 pb-1 pt-2">
+          <Button accessibilityLabel="Back" variant="outline" size="icon" className="self-start" onPress={goBack}>
+            <Icon name="arrow-left" size={20} />
+          </Button>
         </View>
 
         <ScrollView
@@ -334,33 +322,30 @@ export default function RecipeEditorScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TextInput
+            className="p-0 font-sans-bold text-3xl tracking-tight text-foreground"
             onBlur={persist}
             onChangeText={setTitle}
             placeholder="Recipe title"
-            placeholderTextColor={palette.muted}
-            style={[styles.titleInput, { color: palette.text }]}
+            placeholderTextColor={colors.mutedForeground}
+            selectionColor={colors.primary}
+            multiline
             value={title}
           />
 
-          <View style={styles.metaRow}>
-            <View style={[styles.metaPill, { backgroundColor: palette.panel }]}>
-              <MaterialIcons color={palette.muted} name="people" size={16} />
-              <Text style={[styles.metaLabel, { color: palette.muted }]}>Serves</Text>
-              <TextInput
-                keyboardType="number-pad"
-                onBlur={persist}
-                onChangeText={setServings}
-                placeholder="2"
-                placeholderTextColor={palette.muted}
-                style={[styles.metaInput, { color: palette.text }]}
-                value={servings}
-              />
-            </View>
+          <View className="flex-row items-center gap-3">
+            <Label>Serves</Label>
+            <Input
+              className="h-11 w-20 text-center"
+              keyboardType="number-pad"
+              onBlur={persist}
+              onChangeText={setServings}
+              placeholder="2"
+              value={servings}
+            />
           </View>
 
           <Timeline
             steps={recipe.steps}
-            palette={palette}
             dropIndex={dropIndex}
             draggingStepId={drag?.kind === 'reorder' ? drag.stepId : null}
             onEditIngredient={openEditIngredient}
@@ -386,7 +371,6 @@ export default function RecipeEditorScreen() {
 
         <ActionPicker
           visible={actionPickerOpen}
-          palette={palette}
           insertIndex={actionInsertIndex}
           totalSteps={recipe.steps.length}
           onClose={() => setActionPickerOpen(false)}
@@ -409,7 +393,7 @@ export default function RecipeEditorScreen() {
             style={[
               styles.ghost,
               {
-                backgroundColor: palette.accent,
+                backgroundColor: colors.primary,
                 pointerEvents: 'none',
                 transform: [
                   { translateX: Animated.subtract(ghostX, new Animated.Value(40)) },
@@ -420,12 +404,10 @@ export default function RecipeEditorScreen() {
           >
             {drag.kind === 'new' ? (
               <>
-                <MaterialIcons
-                  color="#fff"
-                  name={ACTION_CONFIG[drag.action].icon}
-                  size={20}
-                />
-                <Text style={styles.ghostLabel}>{ACTION_CONFIG[drag.action].label}</Text>
+                <Icon name={ACTION_CONFIG[drag.action].icon} size={18} className="text-primary-foreground" />
+                <Text className="font-sans-semibold text-sm text-primary-foreground">
+                  {ACTION_CONFIG[drag.action].label}
+                </Text>
               </>
             ) : (
               (() => {
@@ -434,8 +416,8 @@ export default function RecipeEditorScreen() {
                 if (step.kind === 'ingredient') {
                   return (
                     <>
-                      <MaterialIcons color="#fff" name="label" size={20} />
-                      <Text style={styles.ghostLabel} numberOfLines={1}>
+                      <Icon name="tag" size={18} className="text-primary-foreground" />
+                      <Text className="font-sans-semibold text-sm text-primary-foreground" numberOfLines={1}>
                         {step.ingredient.name}
                       </Text>
                     </>
@@ -443,12 +425,8 @@ export default function RecipeEditorScreen() {
                 }
                 return (
                   <>
-                    <MaterialIcons
-                      color="#fff"
-                      name={ACTION_CONFIG[step.action].icon}
-                      size={20}
-                    />
-                    <Text style={styles.ghostLabel}>
+                    <Icon name={ACTION_CONFIG[step.action].icon} size={18} className="text-primary-foreground" />
+                    <Text className="font-sans-semibold text-sm text-primary-foreground">
                       {ACTION_CONFIG[step.action].label}
                     </Text>
                   </>
@@ -460,7 +438,6 @@ export default function RecipeEditorScreen() {
 
         <IngredientForm
           visible={ingredientFormOpen}
-          palette={palette}
           initial={editingIngredient}
           onClose={closeIngredientForm}
           onSubmit={submitIngredient}
@@ -473,7 +450,6 @@ export default function RecipeEditorScreen() {
 
         <ActionEditSheet
           visible={!!editingActionStepId}
-          palette={palette}
           step={editingActionStep}
           onClose={() => setEditingActionStepId(null)}
           onSave={saveActionEdits}

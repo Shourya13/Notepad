@@ -1,57 +1,49 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { appFooterStyles as styles } from './app-footer.styles';
-
-import { UiPalette } from '@/lib/themes';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 
 export type FooterKey = 'notes' | 'todos' | 'shopping' | 'links' | 'recipes';
 
 type Props = {
   activeKey: FooterKey;
-  palette: UiPalette;
-  // Pen colour of each section; the active tab is drawn in its own colour.
-  colors: Record<FooterKey, string>;
-  // Tonal container colour behind the active icon, per section.
-  containers: Record<FooterKey, string>;
   onPress: (key: FooterKey) => void;
 };
 
-const meta: Record<FooterKey, { label: string; icon: keyof typeof MaterialIcons.glyphMap }> = {
-  notes: { label: 'Notes', icon: 'sticky-note-2' },
-  todos: { label: 'To do', icon: 'checklist' },
-  shopping: { label: 'Shopping', icon: 'shopping-cart' },
-  links: { label: 'Links', icon: 'link' },
-  recipes: { label: 'Recipes', icon: 'restaurant-menu' },
-};
+const TABS: { key: FooterKey; label: string; icon: IconName }[] = [
+  { key: 'notes', label: 'Notes', icon: 'file-text' },
+  { key: 'todos', label: 'To do', icon: 'check-square' },
+  { key: 'shopping', label: 'Shopping', icon: 'shopping-cart' },
+  { key: 'links', label: 'Links', icon: 'link' },
+  { key: 'recipes', label: 'Recipes', icon: 'book-open' },
+];
 
-export function AppFooter({ activeKey, palette, colors, containers, onPress }: Props) {
+export function AppFooter({ activeKey, onPress }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View
-      style={[
-        styles.footer,
-        { backgroundColor: palette.panel, paddingBottom: 12 + insets.bottom },
-      ]}>
-      {(Object.keys(meta) as FooterKey[]).map((key) => {
-        const active = key === activeKey;
+      className="flex-row border-t border-border bg-background px-2 pt-2"
+      style={{ paddingBottom: Math.max(8, insets.bottom) }}>
+      {TABS.map((tab) => {
+        const active = tab.key === activeKey;
         return (
           <Pressable
-            key={key}
+            key={tab.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            onPress={() => onPress(key)}
-            style={styles.item}>
-            <View style={[styles.indicator, active ? { backgroundColor: containers[key] } : null]}>
-              <MaterialIcons
-                color={active ? colors[key] : palette.muted}
-                name={meta[key].icon}
-                size={24}
-              />
+            onPress={() => onPress(tab.key)}
+            className="min-h-[52px] flex-1 items-center justify-center gap-1">
+            <View className={cn('h-8 w-14 items-center justify-center rounded-full', active && 'bg-secondary')}>
+              <Icon name={tab.icon} size={21} className={active ? 'text-foreground' : 'text-muted-foreground'} />
             </View>
-            <Text style={[styles.label, { color: active ? palette.text : palette.muted }]}>
-              {meta[key].label}
+            <Text
+              className={cn(
+                'text-[11px] leading-4',
+                active ? 'font-sans-semibold text-foreground' : 'font-sans-medium text-muted-foreground'
+              )}>
+              {tab.label}
             </Text>
           </Pressable>
         );
