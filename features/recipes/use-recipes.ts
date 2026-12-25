@@ -1,7 +1,7 @@
 import { Dispatch, SetStateAction, useCallback, useMemo } from 'react';
 
 import { AppStore } from '@/features/notepad/types';
-import { createId, nowIso } from '@/features/notepad/utils';
+import { addTombstones, createId, nowIso } from '@/features/notepad/utils';
 import { Recipe, Step } from './types';
 
 export function useRecipes(
@@ -49,6 +49,7 @@ export function useRecipes(
       setStore((prev) => ({
         ...prev,
         recipes: prev.recipes.filter((r) => r.id !== id),
+        tombstones: addTombstones(prev.tombstones, [id]),
       }));
     },
     [setStore],

@@ -3,11 +3,17 @@
     "preview": {
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "725882186931-rfhqpdfjpa4sv15f3c09937d8k6e0bf8.apps.googleusercontent.com"
       }
     },
     "production": {
       "android": {
-        "buildType": "app-bundle" 
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "725882186931-rfhqpdfjpa4sv15f3c09937d8k6e0bf8.apps.googleusercontent.com"
       }
     }
   }

@@ -29,10 +29,10 @@ export const Colors = {
 
 // Font families — loaded via expo-google-fonts in _layout.tsx
 export const FontFamily = {
-  sans: 'Inter_400Regular',
-  sansMedium: 'Inter_500Medium',
-  sansSemibold: 'Inter_600SemiBold',
-  sansBold: 'Inter_700Bold',
+  sans: 'PlusJakartaSans_400Regular',
+  sansMedium: 'PlusJakartaSans_500Medium',
+  sansSemibold: 'PlusJakartaSans_600SemiBold',
+  sansBold: 'PlusJakartaSans_700Bold',
   mono: 'JetBrainsMono_400Regular',
   monoBold: 'JetBrainsMono_700Bold',
 } as const;
@@ -65,30 +65,36 @@ export const FontFamilyFallback = Platform.select({
   },
 }) as unknown as typeof FontFamily;
 
-// Legacy Fonts alias — kept for backward compatibility
+// Legacy Fonts alias — kept for backward compatibility.
+// `display` is the bold weight used for screen titles; `rounded` is the semibold used for labels
+// and buttons. Both are Plus Jakarta Sans.
 export const Fonts = Platform.select({
   ios: {
-    sans: 'Inter_400Regular',
+    display: 'PlusJakartaSans_700Bold',
+    sans: 'PlusJakartaSans_400Regular',
     serif: 'Georgia',
-    rounded: 'Inter_600SemiBold',
+    rounded: 'PlusJakartaSans_600SemiBold',
     mono: 'JetBrainsMono_400Regular',
   },
   android: {
-    sans: 'Inter_400Regular',
+    display: 'PlusJakartaSans_700Bold',
+    sans: 'PlusJakartaSans_400Regular',
     serif: 'serif',
-    rounded: 'Inter_600SemiBold',
+    rounded: 'PlusJakartaSans_600SemiBold',
     mono: 'JetBrainsMono_400Regular',
   },
   web: {
-    sans: 'Inter_400Regular',
+    display: 'PlusJakartaSans_700Bold',
+    sans: 'PlusJakartaSans_400Regular',
     serif: "Georgia, 'Times New Roman', serif",
-    rounded: 'Inter_600SemiBold',
+    rounded: 'PlusJakartaSans_600SemiBold',
     mono: 'JetBrainsMono_400Regular',
   },
   default: {
-    sans: 'Inter_400Regular',
+    display: 'PlusJakartaSans_700Bold',
+    sans: 'PlusJakartaSans_400Regular',
     serif: 'serif',
-    rounded: 'Inter_600SemiBold',
+    rounded: 'PlusJakartaSans_600SemiBold',
     mono: 'JetBrainsMono_400Regular',
   },
-}) as { sans: string; serif: string; rounded: string; mono: string };
+}) as { display: string; sans: string; serif: string; rounded: string; mono: string };

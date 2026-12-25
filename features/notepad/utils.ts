@@ -1,6 +1,6 @@
-import { AppStore } from './types';
+import { AppStore, Tombstones } from './types';
 
-import { DEFAULT_THEME_PREFERENCES } from '@/lib/themes';
+import { DEFAULT_THEME_PREFERENCES, normalizeThemePreferences } from '@/lib/themes';
 
 export const createEmptyStore = (): AppStore => ({
   notes: [],
@@ -9,8 +9,43 @@ export const createEmptyStore = (): AppStore => ({
   shopping: [],
   links: [],
   recipes: [],
+  tombstones: {},
   preferences: DEFAULT_THEME_PREFERENCES,
 });
+
+const asArray = <T,>(value: T[] | undefined): T[] => (Array.isArray(value) ? value : []);
+
+export const normalizeStore = (parsed: Partial<AppStore> | null | undefined): AppStore => {
+  const tombstones: Tombstones = {};
+  const rawTombstones: unknown = parsed?.tombstones;
+  if (rawTombstones && typeof rawTombstones === 'object' && !Array.isArray(rawTombstones)) {
+    for (const [id, deletedAt] of Object.entries(rawTombstones)) {
+      if (typeof deletedAt === 'string') {
+        tombstones[id] = deletedAt;
+      }
+    }
+  }
+
+  return {
+    notes: asArray(parsed?.notes),
+    todos: asArray(parsed?.todos),
+    todoGroups: asArray(parsed?.todoGroups),
+    shopping: asArray(parsed?.shopping),
+    links: asArray(parsed?.links),
+    recipes: asArray(parsed?.recipes),
+    tombstones,
+    preferences: normalizeThemePreferences(parsed?.preferences),
+  };
+};
+
+export const addTombstones = (tombstones: Tombstones, ids: string[]): Tombstones => {
+  const deletedAt = new Date().toISOString();
+  const next = { ...tombstones };
+  for (const id of ids) {
+    next[id] = deletedAt;
+  }
+  return next;
+};
 
 export const nowIso = () => new Date().toISOString();
 
@@ -25,6 +60,29 @@ export const formatTime = (isoDate: string) => {
   const date = new Date(isoDate);
   return date.toLocaleString();
 };
+
+// Short, human date for list rows: "3:42 PM" today, "12 Mar" this year, else "12 Mar 2025".
+export const formatShortDate = (isoDate: string) => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  return date.toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+};
+
+// "https://www.example.com/a/b/" -> "example.com/a/b"
+export const formatLinkLabel = (url: string) =>
+  url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+
+export const getLinkHost = (url: string) => formatLinkLabel(url).split(/[/?#]/)[0];
 
 export const toOpenableUrl = (value: string) => {
   const trimmed = value.trim();

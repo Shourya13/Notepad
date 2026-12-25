@@ -1,10 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
 import {
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -14,147 +11,24 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Fonts } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useNotepadStore } from '@/features/notepad/notepad-store-provider';
+import { useAppTheme } from '@/hooks/use-app-theme';
 import {
-    DEFAULT_THEME_PREFERENCES,
     THEME_IDS,
     THEME_MODES,
+    ThemeId,
     ThemeMode,
-    ThemePreferences,
     minimalThemes,
-    normalizeThemePreferences,
-    resolveThemeMode,
 } from '@/lib/themes';
-
-type PersistedStore = {
-  notes: unknown[];
-  todos: unknown[];
-  shopping: unknown[];
-  links: unknown[];
-  preferences: ThemePreferences;
-};
-
-const STORAGE_KEY = 'notepad-data-v1';
-const STORAGE_FILE_URI = FileSystem.documentDirectory
-  ? `${FileSystem.documentDirectory}${STORAGE_KEY}.json`
-  : null;
-
-const createEmptyStore = (): PersistedStore => ({
-  notes: [],
-  todos: [],
-  shopping: [],
-  links: [],
-  preferences: DEFAULT_THEME_PREFERENCES,
-});
-
-const tryParseStore = (rawValue: string | null): PersistedStore => {
-  if (!rawValue) {
-    return createEmptyStore();
-  }
-
-  try {
-    const parsed = JSON.parse(rawValue) as Partial<PersistedStore>;
-    return {
-      notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-      todos: Array.isArray(parsed.todos) ? parsed.todos : [],
-      shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
-      links: Array.isArray(parsed.links) ? parsed.links : [],
-      preferences: normalizeThemePreferences(parsed.preferences),
-    };
-  } catch {
-    return createEmptyStore();
-  }
-};
-
-const readPersistedStore = async (): Promise<PersistedStore> => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
-    return tryParseStore(window.localStorage.getItem(STORAGE_KEY));
-  }
-
-  if (!STORAGE_FILE_URI) {
-    return createEmptyStore();
-  }
-
-  const info = await FileSystem.getInfoAsync(STORAGE_FILE_URI);
-  if (!info.exists) {
-    return createEmptyStore();
-  }
-
-  const fileContent = await FileSystem.readAsStringAsync(STORAGE_FILE_URI);
-  return tryParseStore(fileContent);
-};
-
-const persistStore = async (value: PersistedStore) => {
-  const payload = JSON.stringify(value);
-
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.setItem(STORAGE_KEY, payload);
-    return;
-  }
-
-  if (!STORAGE_FILE_URI) {
-    return;
-  }
-
-  await FileSystem.writeAsStringAsync(STORAGE_FILE_URI, payload);
-};
 
 export default function ThemeSettingsScreen() {
   const router = useRouter();
-  const systemColorScheme = useColorScheme();
+  const { isHydrated } = useNotepadStore();
+  const { preferences, palette, isDark, setPreferences } = useAppTheme();
 
-  const [store, setStore] = useState<PersistedStore>(createEmptyStore);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const setMode = (mode: ThemeMode) => setPreferences({ mode });
+  const setTheme = (themeId: ThemeId) => setPreferences({ themeId });
 
-  const resolvedMode = resolveThemeMode(store.preferences.mode, systemColorScheme);
-  const activeTheme = minimalThemes[store.preferences.themeId];
-  const palette = activeTheme[resolvedMode];
-  const isDark = resolvedMode === 'dark';
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const hydrate = async () => {
-      const persisted = await readPersistedStore();
-      if (cancelled) {
-        return;
-      }
-      setStore(persisted);
-      setIsHydrated(true);
-    };
-
-    void hydrate();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const savePreferences = async (preferences: ThemePreferences) => {
-    const nextStore = { ...store, preferences };
-    setStore(nextStore);
-    await persistStore(nextStore);
-  };
-
-  const setMode = async (mode: ThemeMode) => {
-    if (mode === store.preferences.mode) {
-      return;
-    }
-    await savePreferences({
-      ...store.preferences,
-      mode,
-    });
-  };
-
-  const setTheme = async (themeId: ThemePreferences['themeId']) => {
-    if (themeId === store.preferences.themeId) {
-      return;
-    }
-    await savePreferences({
-      ...store.preferences,
-      themeId,
-    });
-  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]} edges={['top']}>
@@ -167,11 +41,11 @@ export default function ThemeSettingsScreen() {
           <MaterialIcons name="arrow-back" size={18} color={palette.text} />
         </Pressable>
         <View style={styles.headerTextWrap}>
-          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.rounded }]}>
+          <Text style={[styles.headerTitle, { color: palette.text, fontFamily: Fonts.display }]}>
             Appearance
           </Text>
           <Text style={[styles.headerSubtext, { color: palette.muted, fontFamily: Fonts.sans }]}>
-            5 curated palettes · Inter typeface
+            Pick the paper and ink. Each section keeps its own pen colour.
           </Text>
         </View>
       </View>
@@ -190,13 +64,13 @@ export default function ThemeSettingsScreen() {
         <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.panel }]}>
           <View style={styles.modeRow}>
             {THEME_MODES.map((modeKey) => {
-              const active = store.preferences.mode === modeKey;
+              const active = preferences.mode === modeKey;
               const icons = { system: 'brightness-auto', light: 'light-mode', dark: 'dark-mode' } as const;
               const modeLabel = modeKey === 'system' ? 'Auto' : modeKey === 'light' ? 'Light' : 'Dark';
               return (
                 <Pressable
                   key={modeKey}
-                  onPress={() => void setMode(modeKey)}
+                  onPress={() => setMode(modeKey)}
                   style={[
                     styles.modeChip,
                     {
@@ -234,14 +108,14 @@ export default function ThemeSettingsScreen() {
         <View style={styles.themeList}>
           {THEME_IDS.map((themeId) => {
             const item = minimalThemes[themeId];
-            const active = store.preferences.themeId === themeId;
+            const active = preferences.themeId === themeId;
             const lightSwatch = item.light;
             const darkSwatch = item.dark;
 
             return (
               <Pressable
                 key={themeId}
-                onPress={() => void setTheme(themeId)}
+                onPress={() => setTheme(themeId)}
                 style={[
                   styles.themeItem,
                   {
@@ -321,10 +195,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '600',
-    letterSpacing: -0.4,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
   },
   headerSubtext: {
     fontSize: 12,

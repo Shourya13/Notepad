@@ -160,6 +160,7 @@ export function TodoGroupNameModal({
             />
 
             <Pressable
+              accessibilityLabel={cta}
               onPress={handleSubmit}
               style={[
                 styles.submitButton,
@@ -167,7 +168,11 @@ export function TodoGroupNameModal({
               ]}
               disabled={!title.trim()}
             >
-              <Text style={styles.submitText}>{cta}</Text>
+              <MaterialIcons
+                color={(palette as { onAccent?: string }).onAccent ?? '#fff'}
+                name="check"
+                size={30}
+              />
             </Pressable>
           </Animated.View>
         </Animated.View>
@@ -361,9 +366,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sans,
   },
   submitButton: {
+    alignSelf: 'flex-end',
     marginTop: Spacing.xs,
-    borderRadius: BorderRadius.lg,
-    paddingVertical: Spacing.md + 2,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
