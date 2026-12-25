@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notepad: build and run guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F6F9;
+    --card: #FFFFFF;
+    --ink: #16202F;
+    --muted: #586379;
+    --line: #DDE2EA;
+    --link: #0B6E75;
+    --hl: #FFD84A;
+    --hl-ink: #3A2E00;
+    --term: #18202D;
+    --term-row: #202A3A;
+    --term-ink: #E6ECF5;
+    --term-muted: #8593AB;
+    --term-accent: #7DD3C8;
+    --inline-bg: #E6EBF2;
+    --sans: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0F1520;
+      --card: #161E2C;
+      --ink: #E8EDF5;
+      --muted: #9AA6BC;
+      --line: #263044;
+      --link: #6FD0C8;
+      --term: #0A0F18;
+      --term-row: #121A28;
+      --inline-bg: #212B3D;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--link); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+
+  code.i {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--inline-bg);
+    padding: 0.12em 0.4em;
+    border-radius: 5px;
+  }
+
+  /* ---------- layout ---------- */
+  .shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 56px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+  nav.toc {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+  }
+  nav.toc .name {
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 18px;
+  }
+  nav.toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  nav.toc a {
+    display: block;
+    padding: 7px 12px;
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+  nav.toc a:hover { color: var(--ink); background: var(--inline-bg); }
+  nav.toc a[aria-current="true"] {
+    color: var(--hl-ink);
+    background: var(--hl);
+    font-weight: 600;
+  }
+
+  main { max-width: 760px; min-width: 0; }
+
+  /* ---------- hero ---------- */
+  .hero { padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+  .hero h1 {
+    font-size: clamp(2.6rem, 6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    margin: 0 0 14px;
+  }
+  .hero p.lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 56ch; }
+
+  .apk-path {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--hl);
+    color: var(--hl-ink);
+    border-radius: 12px;
+    padding: 14px 16px 14px 18px;
+  }
+  .apk-path .label { font-weight: 600; flex: 1 1 100%; font-size: 0.95rem; }
+  .apk-path code {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    white-space: pre;
+    padding: 2px 0;
+  }
+  .apk-path button.copy {
+    background: var(--hl-ink);
+    color: var(--hl);
+    opacity: 1;
+  }
+
+  .hero-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .hero-links a {
+    text-decoration: none;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .hero-links a:hover { border-color: var(--ink); }
+
+  /* ---------- sections ---------- */
+  section { padding-top: 56px; }
+  h2 {
+    font-size: 1.9rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  h3 { font-size: 1.1rem; margin: 32px 0 8px; font-weight: 600; }
+  p { margin: 0 0 16px; }
+  ul.plain { padding-left: 1.2em; margin: 0 0 16px; }
+  ul.plain li { margin-bottom: 8px; }
+
+  .needs {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 0 0 8px;
+  }
+  .needs p { margin: 0 0 8px; font-weight: 600; }
+  .needs ul { margin: 0; padding-left: 1.2em; }
+  .needs li { margin-bottom: 4px; }
+
+  /* steps (a real sequence, so numbered) */
+  ol.steps { list-style: none; padding: 0; margin: 20px 0 0; counter-reset: step; }
+  ol.steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 28px 52px;
+  }
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  ol.steps > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 16px; top: 40px; bottom: 6px;
+    width: 2px;
+    background: var(--line);
+  }
+  ol.steps .step-title { font-weight: 600; margin: 4px 0 10px; }
+  ol.steps p { color: var(--muted); }
+
+  /* ---------- command rows ---------- */
+  .cmds {
+    background: var(--term);
+    border-radius: 12px;
+    padding: 6px;
+    margin: 10px 0 14px;
+    display: grid;
+    gap: 2px;
+  }
+  .cmds-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px 4px 12px;
+    color: var(--term-muted);
+    font-size: 0.85rem;
+  }
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 8px 9px 14px;
+    border-radius: 8px;
+    color: var(--term-ink);
+  }
+  .cmd:hover, .cmd:focus-within { background: var(--term-row); }
+  .cmd .tag {
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--term-muted);
+    border: 1px solid #3A465B;
+    border-radius: 999px;
+    padding: 1px 9px;
+  }
+  .cmd code {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: pre;
+    scrollbar-width: thin;
+  }
+  .cmd code::before { content: "$ "; color: var(--term-accent); user-select: none; }
+  .cmd.win code::before { content: "> "; }
+  .cmd.path code::before { content: none; }
+  .cmd .why { flex: none; color: var(--term-muted); font-size: 0.85rem; text-align: right; }
+  .cmt { padding: 8px 14px 2px; color: var(--term-muted); font-family: var(--mono); font-size: 0.82rem; }
+
+  button.copy {
+    flex: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    font: inherit; font-size: 0.8rem; font-weight: 600;
+    color: var(--term-ink);
+    background: #2C384C;
+    border: 0;
+    border-radius: 7px;
+    padding: 5px 10px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .12s, background .12s;
+  }
+  button.copy svg { width: 14px; height: 14px; }
+  .cmd:hover button.copy, .cmd:focus-within button.copy, button.copy:focus-visible { opacity: 1; }
+  button.copy:hover { background: #3A4962; }
+  button.copy[data-done="true"] { background: var(--term-accent); color: #07201D; opacity: 1; }
+  button.copy.all { opacity: 1; background: transparent; border: 1px solid #3A465B; }
+  .apk-path button.copy[data-done="true"] { background: var(--ink); color: var(--hl); }
+  @media (hover: none) { button.copy { opacity: 1; } }
+
+  /* ---------- link list ---------- */
+  .links { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+  .links li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .links a { font-weight: 600; }
+  .links span { color: var(--muted); }
+
+  footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px 18px 72px; }
+    nav.toc { position: static; margin: 0 -18px; padding: 0 18px; }
+    nav.toc .name { display: none; }
+    nav.toc ul { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 8px; }
+    nav.toc a { white-space: nowrap; border: 1px solid var(--line); background: var(--card); }
+    body { font-size: 16px; }
+    .cmd:has(.why) { flex-wrap: wrap; }
+    .cmd:has(.why) code { flex: 1 1 60%; }
+    .cmd .why { text-align: left; flex: 1 1 100%; order: 3; padding-left: 2px; }
+    .cmd button.copy { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <nav class="toc" aria-label="Contents">
+    <p class="name">Notepad</p>
+    <ul>
+      <li><a href="#build-apk">Build an APK locally</a></li>
+      <li><a href="#get-started">Get started</a></li>
+      <li><a href="#eas">Build with EAS</a></li>
+      <li><a href="#fresh">Get a fresh project</a></li>
+      <li><a href="#learn">Learn more</a></li>
+      <li><a href="#community">Join the community</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>Notepad</h1>
+      <p class="lead">An <a href="https://expo.dev">Expo</a> project created with <a href="https://www.npmjs.com/package/create-expo-app"><code class="i">create-expo-app</code></a>. This guide covers building and running it.</p>
+
+      <div class="apk-path">
+        <span class="label">Your local APK ends up here</span>
+        <code data-copy>android/app/build/outputs/apk/release/app-release.apk</code>
+      </div>
+
+      <div class="hero-links">
+        <a href="#build-apk">Build an APK locally</a>
+        <a href="#eas">Build in the cloud with EAS</a>
+        <a href="#get-started">Run the app</a>
+      </div>
+    </header>
+
+    <!-- ===================== Local APK ===================== -->
+    <section id="build-apk">
+      <h2>Build an APK locally</h2>
+      <p>Build an installable APK on your own machine, with no Expo account or cloud build.</p>
+
+      <div class="needs">
+        <p>Before you start, you need</p>
+        <ul>
+          <li>JDK 17, with <code class="i">JAVA_HOME</code> pointing to it</li>
+          <li>The Android SDK, with <code class="i">ANDROID_HOME</code> set</li>
+        </ul>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <div class="step-title">Generate the native project and build the APK</div>
+          <p>Build from a short path (for example <code class="i">C:\dev\notepad</code>). Deep folders such as OneDrive can exceed the Windows 260-character path limit.</p>
+
+          <div class="cmds">
+            <div class="cmd"><code>npx expo prebuild --platform android</code></div>
+            <div class="cmd"><code>cd android</code></div>
+            <div class="cmd win"><span class="tag">Windows</span><code>.\gradlew.bat assembleRelease</code></div>
+            <div class="cmd"><span class="tag">macOS / Linux</span><code>./gradlew assembleRelease</code></div>
+          </div>
+
+          <p>The first build downloads dependencies and can take 10 to 20 minutes. Later builds are much faster.</p>
+        </li>
+        <li>
+          <div class="step-title">Find the APK</div>
+          <div class="cmds">
+            <div class="cmd path"><code>android/app/build/outputs/apk/release/app-release.apk</code></div>
+          </div>
+          <p>Copy it to a phone and open it, or install it over USB.</p>
+          <div class="cmds">
+            <div class="cmd"><code>adb install app-release.apk</code></div>
+          </div>
+        </li>
+      </ol>
+
+      <h3>Notes</h3>
+      <ul class="plain">
+        <li><code class="i">android/</code> is generated and gitignored. Delete it any time and re-run <code class="i">expo prebuild</code> to regenerate it.</li>
+        <li>Local release builds are signed with the debug keystore. That is fine for side-loading, but not for the Play Store.</li>
+        <li>An APK built locally is signed with a different key than one built with EAS. Uninstall the existing app from the device before installing it.</li>
+        <li><code class="i">expo prebuild</code> rewrites the <code class="i">android</code> and <code class="i">ios</code> scripts in <code class="i">package.json</code> to <code class="i">expo run:android</code> and <code class="i">expo run:ios</code>. Revert that change if you don't want it committed.</li>
+      </ul>
+    </section>
+
+    <!-- ===================== Get started ===================== -->
+    <section id="get-started">
+      <h2>Get started</h2>
+      <ol class="steps">
+        <li>
+          <div class="step-title">Install dependencies</div>
+          <div class="cmds">
+            <div class="cmd"><code>npm install</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="step-title">Start the app</div>
+          <div class="cmds">
+            <div class="cmd"><code>npx expo start</code></div>
+          </div>
+        </li>
+      </ol>
+
+      <p>In the output, you'll find options to open the app in a</p>
+      <ul class="plain">
+        <li><a href="https://docs.expo.dev/develop/development-builds/introduction/">development build</a></li>
+        <li><a href="https://docs.expo.dev/workflow/android-studio-emulator/">Android emulator</a></li>
+        <li><a href="https://docs.expo.dev/workflow/ios-simulator/">iOS simulator</a></li>
+        <li><a href="https://expo.dev/go">Expo Go</a>, a limited sandbox for trying out app development with Expo</li>
+      </ul>
+      <p>You can start developing by editing the files inside the <strong>app</strong> directory. This project uses <a href="https://docs.expo.dev/router/introduction">file-based routing</a>.</p>
+    </section>
+
+    <!-- ===================== EAS ===================== -->
+    <section id="eas">
+      <h2>Build with EAS</h2>
+      <p>Cloud builds run on Expo's servers, with no local Android Studio or Xcode required. The project is already linked (<code class="i">eas.projectId</code> in <code class="i">app.json</code>, profiles in <code class="i">eas.json</code>).</p>
+
+      <ol class="steps">
+        <li>
+          <div class="step-title">Install the CLI and sign in</div>
+          <div class="cmds" data-all>
+            <div class="cmd"><code>npm install -g eas-cli</code></div>
+            <div class="cmd"><code>eas login</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="step-title">Build</div>
+          <div class="cmds">
+            <div class="cmt"># Android APK for side-loading / testing</div>
+            <div class="cmd"><code>eas build --platform android --profile preview</code></div>
+            <div class="cmt"># Android AAB for the Play Store</div>
+            <div class="cmd"><code>eas build --platform android --profile production</code></div>
+            <div class="cmt"># iOS (requires an Apple Developer account)</div>
+            <div class="cmd"><code>eas build --platform ios --profile preview</code></div>
+            <div class="cmt"># Both platforms in one go</div>
+            <div class="cmd"><code>eas build --platform all --profile preview</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="step-title">Track and download</div>
+          <p>The terminal prints a build URL, and every build is listed at <a href="https://expo.dev">expo.dev</a> under your project → <strong>Builds</strong>, where you can download the artifact or scan a QR to install on device.</p>
+        </li>
+      </ol>
+
+      <h3>Handy EAS commands</h3>
+      <div class="cmds">
+        <div class="cmd"><code>eas build:list</code><span class="why">recent builds</span></div>
+        <div class="cmd"><code>eas build:view &lt;id&gt;</code><span class="why">details for one build</span></div>
+        <div class="cmd"><code>eas update</code><span class="why">OTA JS-only updates (no rebuild)</span></div>
+        <div class="cmd"><code>eas submit -p android</code><span class="why">upload latest build to Play Store</span></div>
+        <div class="cmd"><code>eas submit -p ios</code><span class="why">upload to App Store Connect</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== Fresh project ===================== -->
+    <section id="fresh">
+      <h2>Get a fresh project</h2>
+      <p>When you're ready, run:</p>
+      <div class="cmds">
+        <div class="cmd"><code>npm run reset-project</code></div>
+      </div>
+      <p>This command will move the starter code to the <strong>app-example</strong> directory and create a blank <strong>app</strong> directory where you can start developing.</p>
+    </section>
+
+    <!-- ===================== Learn more ===================== -->
+    <section id="learn">
+      <h2>Learn more</h2>
+      <p>To learn more about developing your project with Expo, look at these resources:</p>
+      <ul class="links">
+        <li><a href="https://docs.expo.dev/">Expo documentation</a> <span>: Learn fundamentals, or go into advanced topics with our <a href="https://docs.expo.dev/guides">guides</a>.</span></li>
+        <li><a href="https://docs.expo.dev/tutorial/introduction/">Learn Expo tutorial</a> <span>: Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.</span></li>
+      </ul>
+    </section>
+
+    <section id="community">
+      <h2>Join the community</h2>
+      <p>Join our community of developers creating universal apps.</p>
+      <ul class="links">
+        <li><a href="https://github.com/expo/expo">Expo on GitHub</a> <span>: View our open source platform and contribute.</span></li>
+        <li><a href="https://chat.expo.dev">Discord community</a> <span>: Chat with Expo users and ask questions.</span></li>
+      </ul>
+    </section>
+
+    <footer>Click Copy next to any command, or select the command text.</footer>
+  </main>
+</div>
+
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+
+<script>
+(function () {
+  var ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5h2"/></svg>';
+  var live = document.getElementById('live');
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy') ? resolve() : reject(); }
+      catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  function makeButton(getText, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'copy';
+    b.innerHTML = ICON + '<span>Copy</span>';
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', function () {
+      copyText(getText()).then(function () {
+        b.dataset.done = 'true';
+        b.lastChild.textContent = 'Copied';
+        live.textContent = 'Copied to clipboard';
+        setTimeout(function () {
+          delete b.dataset.done;
+          b.lastChild.textContent = 'Copy';
+        }, 1600);
+      }, function () {
+        b.lastChild.textContent = 'Press Ctrl+C';
+        setTimeout(function () { b.lastChild.textContent = 'Copy'; }, 1800);
+      });
+    });
+    return b;
+  }
+
+  // one Copy button per command row
+  document.querySelectorAll('.cmd').forEach(function (row) {
+    var code = row.querySelector('code');
+    row.appendChild(makeButton(function () { return code.textContent.trim(); },
+      'Copy command: ' + code.textContent.trim()));
+  });
+
+  // "Copy all" for blocks of 2+ commands that all run in sequence
+  document.querySelectorAll('.cmds[data-all]').forEach(function (block) {
+    var head = document.createElement('div');
+    head.className = 'cmds-head';
+    head.appendChild(document.createElement('span'));
+    var all = makeButton(function () {
+      return Array.prototype.map.call(block.querySelectorAll('.cmd code'),
+        function (c) { return c.textContent.trim(); }).join('\n');
+    }, 'Copy all commands in this block');
+    all.classList.add('all');
+    all.lastChild.textContent = 'Copy all';
+    head.appendChild(all);
+    block.insertBefore(head, block.firstChild);
+  });
+
+  // hero APK path
+  var apk = document.querySelector('.apk-path');
+  if (apk) {
+    var code = apk.querySelector('code');
+    apk.appendChild(makeButton(function () { return code.textContent.trim(); }, 'Copy APK path'));
+  }
+
+  // highlight the current section in the contents list
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          links.forEach(function (a) { a.removeAttribute('aria-current'); });
+          map[e.target.id].setAttribute('aria-current', 'true');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var s = document.getElementById(id);
+      if (s) io.observe(s);
+    });
+  }
+})();
+</script>
+</body>
+</html>
